@@ -24,6 +24,7 @@ from .data import build_dataloaders
 from .interfaces import NUM_CLASSES, RunSummary, count_parameters, select_device
 from .metrics import PairMetrics
 from .models import build_model
+from .models.text import TextEncoder
 from .utils import RUNS_ROOT, create_run_dir, load_config, resolve_path
 
 
@@ -155,18 +156,39 @@ def run_epoch(
     return result
 
 
+def parameter_groups(model: nn.Module, text_lr: float | None) -> list[dict]:
+    """Trainable parameters, with a pretrained text encoder in a group of its own.
+
+    The rate that fits a new head is large enough to erase a pretrained transformer, so the
+    encoder takes `text_lr`. The other parameters come first: the trainer logs that group's rate.
+    A frozen encoder, or no `text_lr`, leaves a single group.
+    """
+    encoder = {id(p) for module in model.modules() if isinstance(module, TextEncoder)
+               for p in module.parameters()}
+    trainable = [p for p in model.parameters() if p.requires_grad]
+    if text_lr is None:
+        return [{"params": trainable}]
+    rest = [p for p in trainable if id(p) not in encoder]
+    text = [p for p in trainable if id(p) in encoder]
+    groups = [{"params": rest}]
+    if text:
+        groups.append({"params": text, "lr": text_lr})
+    return groups
+
+
 def build_optimizer(config: dict, model: nn.Module) -> torch.optim.Optimizer:
     """AdamW or SGD over the parameters that require gradients."""
     settings = config.get("train", {})
-    trainable = [p for p in model.parameters() if p.requires_grad]
+    text_lr = settings.get("text_lr")
+    groups = parameter_groups(model, None if text_lr is None else float(text_lr))
     lr = float(settings.get("lr", 3e-4))
     weight_decay = float(settings.get("weight_decay", 0.05))
 
     name = settings.get("optimizer", "adamw").lower()
     if name == "adamw":
-        return torch.optim.AdamW(trainable, lr=lr, weight_decay=weight_decay)
+        return torch.optim.AdamW(groups, lr=lr, weight_decay=weight_decay)
     if name == "sgd":
-        return torch.optim.SGD(trainable, lr=lr, weight_decay=weight_decay, momentum=0.9)
+        return torch.optim.SGD(groups, lr=lr, weight_decay=weight_decay, momentum=0.9)
     raise ValueError(f"unsupported optimizer: {name}")
 
 

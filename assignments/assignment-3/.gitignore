@@ -4,3 +4,5 @@ results/evaluation/
 *.svg
 *.pdf
 results/download.log
+results/experiments.log
+results/.completed/

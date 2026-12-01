@@ -33,6 +33,9 @@ python -m src.data --config configs/base.yaml
 # 5. train: one model config per invocation
 python -m src.train --config configs/image-only.yaml
 python -m src.train --config configs/simple-fusion.yaml --set seed=1
+
+# 6. or every run of EXPERIMENTS.md, resumable
+bash scripts/experiments.sh
 ```
 
 Step 1 refuses an archive whose SHA-256 does not match the one committed in `configs/base.yaml`.
@@ -51,6 +54,7 @@ archive.
 ```
 PROPOSAL.md     the dataset proposal, section 27
 configs/        base.yaml plus one file per model
+scripts/        experiments.sh, the training queue
 splits/         the committed UNC partition
 notebooks/      eda.ipynb, compute.ipynb
 results/eda/    distribution.json, findings.json, and the figures
