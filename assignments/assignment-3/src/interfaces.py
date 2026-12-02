@@ -150,18 +150,31 @@ class RunSummary(TypedDict):
 
 
 class EvaluationReport(TypedDict):
-    """Contents of `results/evaluation/<run_id>/<split>/report.json`."""
+    """Contents of `results/evaluation/<run_id>/<split>/report.json`.
+
+    `per_distractor` slices by same-category instances in the frame, binned 2, 3, 4, 5, 6+.
+    """
 
     run_id: str
     model: str
     modalities: list[str]
     fusion: str
+    frozen_text: bool | None
+    seed: int
     split: str
+    pairs: int
     miou: float
     dice: float
     precision_at_50: float
+    precision_at: dict[str, float]
+    pooled_iou: float
+    empty_predictions: float
     per_category_iou: dict[str, float]
+    per_distractor: dict[str, dict[str, float]]
     parameters: int
+    best_epoch: int
     training_seconds: float
     inference_ms_per_pair: dict[str, float]
     peak_memory_bytes: int
+    hardware: str
+    commit: str

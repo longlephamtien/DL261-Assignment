@@ -36,6 +36,15 @@ python -m src.train --config configs/simple-fusion.yaml --set seed=1
 
 # 6. or every run of EXPERIMENTS.md, resumable
 bash scripts/experiments.sh
+
+# 7. evaluate: every finished run on val, then testA and testB once selection is done
+python -m src.evaluate improved-fusion-seed0-20261201-223515 --split testA
+bash scripts/evaluate_all.sh            # all runs, all three splits, resumable
+
+# 8. compare: curves, the table and the EXPERIMENTS.md verdicts; then support and conflict
+python -m src.figures results/runs/*/ --split testA
+python -m src.interaction results/runs/image-only-*/ results/runs/text-only-*/ \
+    results/runs/improved-fusion-seed0-20261201-223515/ results/runs/simple-fusion-*/ --split testB
 ```
 
 Step 1 refuses an archive whose SHA-256 does not match the one committed in `configs/base.yaml`.
@@ -66,7 +75,8 @@ src/
   models/         registry; one module per modality and the fusions
   train.py        training entry point, shared by every model
   evaluate.py     metrics, latency and prediction overlays
-  figures.py      curves and the comparison table
+  figures.py      curves, the comparison table and the verdicts of EXPERIMENTS.md
+  interaction.py  support and conflict cases between the modalities
   publish.py      upload a run to the Hub
   utils.py        configuration, paths, run directories
 ```
@@ -85,6 +95,13 @@ Expressions are encoded by the text encoder's own tokenizer (`input.tokenizer`),
 index the pretrained embedding. The fusion models also carry one prediction head per modality;
 each is supervised by its own loss, added to the fused loss at `train.branch_weight`, as section
 29.2 requires.
+
+`src.evaluate` writes `results/evaluation/<run_id>/<split>/`: `report.json` with mIoU, Dice,
+precision at 0.5 to 0.9, slices by category and by same-category instance count, parameters and
+inference cost; `pairs.json` with one row per pair in loader order, so two models can be compared
+pair by pair; and `examples/`, overlays chosen by the rule in `select_examples` rather than by
+hand: the best pairs, correct pairs among the most distractors, and misses on targets of at
+least median size among the most distractors.
 
 Tests cover the split guarantee, the subset rule, the tokenizer, the batch contract, the metrics,
 the per-modality losses and every model's output contract:

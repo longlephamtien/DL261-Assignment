@@ -1,0 +1,242 @@
+{
+  "threshold": 0.5,
+  "models": {
+    "image": "Image only",
+    "text": "Text only",
+    "fusion": "Improved fusion"
+  },
+  "overall": {
+    "support": {
+      "pairs": 2859,
+      "share": 0.505391550291674
+    },
+    "agreement": {
+      "pairs": 759,
+      "share": 0.13417005479936361
+    },
+    "image conflict": {
+      "pairs": 67,
+      "share": 0.01184373342761181
+    },
+    "text conflict": {
+      "pairs": 19,
+      "share": 0.003358670673501856
+    },
+    "unresolved": {
+      "pairs": 1953,
+      "share": 0.34523599080784867
+    }
+  },
+  "by_distractors": {
+    "2": {
+      "support": {
+        "pairs": 802,
+        "share": 0.5245258338783518
+      },
+      "agreement": {
+        "pairs": 274,
+        "share": 0.17920209287115763
+      },
+      "image conflict": {
+        "pairs": 35,
+        "share": 0.02289077828646174
+      },
+      "text conflict": {
+        "pairs": 1,
+        "share": 0.0006540222367560497
+      },
+      "unresolved": {
+        "pairs": 417,
+        "share": 0.2727272727272727
+      }
+    },
+    "3": {
+      "support": {
+        "pairs": 524,
+        "share": 0.5435684647302904
+      },
+      "agreement": {
+        "pairs": 131,
+        "share": 0.1358921161825726
+      },
+      "image conflict": {
+        "pairs": 14,
+        "share": 0.014522821576763486
+      },
+      "text conflict": {
+        "pairs": 4,
+        "share": 0.004149377593360996
+      },
+      "unresolved": {
+        "pairs": 291,
+        "share": 0.30186721991701243
+      }
+    },
+    "4": {
+      "support": {
+        "pairs": 361,
+        "share": 0.4581218274111675
+      },
+      "agreement": {
+        "pairs": 97,
+        "share": 0.12309644670050761
+      },
+      "image conflict": {
+        "pairs": 3,
+        "share": 0.0038071065989847717
+      },
+      "text conflict": {
+        "pairs": 5,
+        "share": 0.006345177664974619
+      },
+      "unresolved": {
+        "pairs": 322,
+        "share": 0.4086294416243655
+      }
+    },
+    "5": {
+      "support": {
+        "pairs": 235,
+        "share": 0.5
+      },
+      "agreement": {
+        "pairs": 61,
+        "share": 0.12978723404255318
+      },
+      "image conflict": {
+        "pairs": 3,
+        "share": 0.006382978723404255
+      },
+      "text conflict": {
+        "pairs": 0,
+        "share": 0.0
+      },
+      "unresolved": {
+        "pairs": 171,
+        "share": 0.3638297872340426
+      }
+    },
+    "6+": {
+      "support": {
+        "pairs": 937,
+        "share": 0.49160545645330533
+      },
+      "agreement": {
+        "pairs": 196,
+        "share": 0.10283315844700944
+      },
+      "image conflict": {
+        "pairs": 12,
+        "share": 0.0062959076600209865
+      },
+      "text conflict": {
+        "pairs": 9,
+        "share": 0.00472193074501574
+      },
+      "unresolved": {
+        "pairs": 752,
+        "share": 0.3945435466946485
+      }
+    }
+  },
+  "side_expressions": {
+    "pairs": 2283,
+    "fusion_miou": 0.6465408515705475,
+    "image_miou": 0.22729005236373973,
+    "text_miou": 0.2934294851136321,
+    "gain_over_image": 0.4192507992068078
+  },
+  "other_expressions": {
+    "pairs": 3374,
+    "fusion_miou": 0.5120381317113322,
+    "image_miou": 0.2734190908533531,
+    "text_miou": 0.13352795216917848,
+    "gain_over_image": 0.23861904085797908
+  },
+  "cases": [
+    {
+      "index": 2499,
+      "case": "support",
+      "ref_id": 21122,
+      "sentence": "woman on red",
+      "category": "person",
+      "distractors": 6,
+      "iou": {
+        "Image only": 0.007448433919022154,
+        "Text only": 0.0,
+        "Improved fusion": 0.9314629483863713,
+        "Simple fusion": 0.8662452734352954
+      }
+    },
+    {
+      "index": 5259,
+      "case": "support",
+      "ref_id": 46682,
+      "sentence": "woman in pink blazer",
+      "category": "person",
+      "distractors": 14,
+      "iou": {
+        "Image only": 0.0,
+        "Text only": 0.06187758076269128,
+        "Improved fusion": 0.929367593570339,
+        "Simple fusion": 0.865132336018412
+      }
+    },
+    {
+      "index": 4212,
+      "case": "support",
+      "ref_id": 37432,
+      "sentence": "blue shirt",
+      "category": "person",
+      "distractors": 9,
+      "iou": {
+        "Image only": 0.0006139433353040156,
+        "Text only": 0.07408796773891026,
+        "Improved fusion": 0.9279411092314023,
+        "Simple fusion": 0.8424609971760567
+      }
+    },
+    {
+      "index": 335,
+      "case": "image conflict",
+      "ref_id": 4002,
+      "sentence": "can you see me now person",
+      "category": "person",
+      "distractors": 14,
+      "iou": {
+        "Image only": 0.6993378084179971,
+        "Text only": 0.0,
+        "Improved fusion": 0.02736220472440945,
+        "Simple fusion": 0.5212366737739872
+      }
+    },
+    {
+      "index": 252,
+      "case": "image conflict",
+      "ref_id": 2265,
+      "sentence": "glasses",
+      "category": "person",
+      "distractors": 2,
+      "iou": {
+        "Image only": 0.7322957028086076,
+        "Text only": 0.07483846852138623,
+        "Improved fusion": 0.11219147344801796,
+        "Simple fusion": 0.6331500023503972
+      }
+    },
+    {
+      "index": 4936,
+      "case": "image conflict",
+      "ref_id": 44028,
+      "sentence": "tennis racket girl",
+      "category": "person",
+      "distractors": 3,
+      "iou": {
+        "Image only": 0.5691937424789411,
+        "Text only": 0.00023714665148928096,
+        "Improved fusion": 0.0,
+        "Simple fusion": 0.7939784946236559
+      }
+    }
+  ]
+}

@@ -1,0 +1,242 @@
+{
+  "threshold": 0.5,
+  "models": {
+    "image": "Image only",
+    "text": "Text only",
+    "fusion": "Improved fusion"
+  },
+  "overall": {
+    "support": {
+      "pairs": 2046,
+      "share": 0.4015701668302257
+    },
+    "agreement": {
+      "pairs": 952,
+      "share": 0.18684985279685967
+    },
+    "image conflict": {
+      "pairs": 116,
+      "share": 0.022767419038272816
+    },
+    "text conflict": {
+      "pairs": 44,
+      "share": 0.008635917566241413
+    },
+    "unresolved": {
+      "pairs": 1937,
+      "share": 0.3801766437684004
+    }
+  },
+  "by_distractors": {
+    "2": {
+      "support": {
+        "pairs": 906,
+        "share": 0.4152153987167736
+      },
+      "agreement": {
+        "pairs": 558,
+        "share": 0.25572868927589365
+      },
+      "image conflict": {
+        "pairs": 80,
+        "share": 0.03666361136571952
+      },
+      "text conflict": {
+        "pairs": 4,
+        "share": 0.0018331805682859762
+      },
+      "unresolved": {
+        "pairs": 634,
+        "share": 0.29055912007332724
+      }
+    },
+    "3": {
+      "support": {
+        "pairs": 395,
+        "share": 0.44835414301929627
+      },
+      "agreement": {
+        "pairs": 134,
+        "share": 0.15209988649262202
+      },
+      "image conflict": {
+        "pairs": 14,
+        "share": 0.015891032917139614
+      },
+      "text conflict": {
+        "pairs": 6,
+        "share": 0.00681044267877412
+      },
+      "unresolved": {
+        "pairs": 332,
+        "share": 0.376844494892168
+      }
+    },
+    "4": {
+      "support": {
+        "pairs": 226,
+        "share": 0.41316270566727603
+      },
+      "agreement": {
+        "pairs": 119,
+        "share": 0.21755027422303475
+      },
+      "image conflict": {
+        "pairs": 4,
+        "share": 0.007312614259597806
+      },
+      "text conflict": {
+        "pairs": 7,
+        "share": 0.012797074954296161
+      },
+      "unresolved": {
+        "pairs": 191,
+        "share": 0.3491773308957952
+      }
+    },
+    "5": {
+      "support": {
+        "pairs": 105,
+        "share": 0.3776978417266187
+      },
+      "agreement": {
+        "pairs": 27,
+        "share": 0.09712230215827339
+      },
+      "image conflict": {
+        "pairs": 2,
+        "share": 0.007194244604316547
+      },
+      "text conflict": {
+        "pairs": 1,
+        "share": 0.0035971223021582736
+      },
+      "unresolved": {
+        "pairs": 143,
+        "share": 0.5143884892086331
+      }
+    },
+    "6+": {
+      "support": {
+        "pairs": 414,
+        "share": 0.34299917149958575
+      },
+      "agreement": {
+        "pairs": 114,
+        "share": 0.09444904722452362
+      },
+      "image conflict": {
+        "pairs": 16,
+        "share": 0.013256006628003313
+      },
+      "text conflict": {
+        "pairs": 26,
+        "share": 0.021541010770505385
+      },
+      "unresolved": {
+        "pairs": 637,
+        "share": 0.527754763877382
+      }
+    }
+  },
+  "side_expressions": {
+    "pairs": 2750,
+    "fusion_miou": 0.5897309963063148,
+    "image_miou": 0.206229290539241,
+    "text_miou": 0.2981722199958548,
+    "gain_over_image": 0.38350170576707376
+  },
+  "other_expressions": {
+    "pairs": 2345,
+    "fusion_miou": 0.4617640092495556,
+    "image_miou": 0.2520378218680189,
+    "text_miou": 0.19868541709093115,
+    "gain_over_image": 0.2097261873815367
+  },
+  "cases": [
+    {
+      "index": 4555,
+      "case": "support",
+      "ref_id": 44856,
+      "sentence": "red bottle",
+      "category": "bottle",
+      "distractors": 4,
+      "iou": {
+        "Image only": 0.0,
+        "Text only": 0.0,
+        "Improved fusion": 0.9510977508186161,
+        "Simple fusion": 0.8671563483735572
+      }
+    },
+    {
+      "index": 571,
+      "case": "support",
+      "ref_id": 5179,
+      "sentence": "white pizza above the red pizza",
+      "category": "pizza",
+      "distractors": 2,
+      "iou": {
+        "Image only": 0.010890428106484187,
+        "Text only": 0.045704845814977975,
+        "Improved fusion": 0.896913985554826,
+        "Simple fusion": 0.5574977000919963
+      }
+    },
+    {
+      "index": 3605,
+      "case": "support",
+      "ref_id": 35764,
+      "sentence": "black bag at the top of green one",
+      "category": "suitcase",
+      "distractors": 2,
+      "iou": {
+        "Image only": 0.004205607476635514,
+        "Text only": 0.0,
+        "Improved fusion": 0.8380533406653835,
+        "Simple fusion": 0.33937237140084114
+      }
+    },
+    {
+      "index": 2761,
+      "case": "image conflict",
+      "ref_id": 26601,
+      "sentence": "the object with many people in black",
+      "category": "tv",
+      "distractors": 2,
+      "iou": {
+        "Image only": 0.829084704937776,
+        "Text only": 0.0,
+        "Improved fusion": 0.0,
+        "Simple fusion": 0.020802713397399662
+      }
+    },
+    {
+      "index": 4511,
+      "case": "image conflict",
+      "ref_id": 44454,
+      "sentence": "toilet car in front behind number 3472",
+      "category": "toilet",
+      "distractors": 6,
+      "iou": {
+        "Image only": 0.7647263855001742,
+        "Text only": 0.0,
+        "Improved fusion": 0.0,
+        "Simple fusion": 0.0
+      }
+    },
+    {
+      "index": 4882,
+      "case": "image conflict",
+      "ref_id": 48175,
+      "sentence": "pot with spoon in it",
+      "category": "bowl",
+      "distractors": 2,
+      "iou": {
+        "Image only": 0.7455719003302311,
+        "Text only": 0.034731583538180955,
+        "Improved fusion": 0.0,
+        "Simple fusion": 0.0651685393258427
+      }
+    }
+  ]
+}

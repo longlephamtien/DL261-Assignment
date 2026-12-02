@@ -6,3 +6,5 @@ results/evaluation/
 results/download.log
 results/experiments.log
 results/.completed/
+results/runs-unused/
+results/evaluate.log
