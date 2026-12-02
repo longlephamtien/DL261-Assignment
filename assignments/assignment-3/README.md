@@ -45,6 +45,7 @@ bash scripts/evaluate_all.sh            # all runs, all three splits, resumable
 python -m src.figures results/runs/*/ --split testA
 python -m src.interaction results/runs/image-only-*/ results/runs/text-only-*/ \
     results/runs/improved-fusion-seed0-20261201-223515/ results/runs/simple-fusion-*/ --split testB
+python -m src.errors improved-fusion-seed0-20261201-223515 --split testB   # failure groups
 ```
 
 Step 1 refuses an archive whose SHA-256 does not match the one committed in `configs/base.yaml`.
@@ -77,6 +78,7 @@ src/
   evaluate.py     metrics, latency and prediction overlays
   figures.py      curves, the comparison table and the verdicts of EXPERIMENTS.md
   interaction.py  support and conflict cases between the modalities
+  errors.py       failures of one run, grouped by rule
   publish.py      upload a run to the Hub
   utils.py        configuration, paths, run directories
 ```

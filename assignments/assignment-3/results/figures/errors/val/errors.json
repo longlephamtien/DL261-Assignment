@@ -1,0 +1,155 @@
+{
+  "run_id": "improved-fusion-seed0-20261201-223515",
+  "split": "val",
+  "threshold": 0.5,
+  "pairs": 10834,
+  "failures": 4078,
+  "groups": {
+    "empty": {
+      "failures": 172,
+      "share_of_failures": 0.042177538008827856,
+      "share_of_pairs": 0.015875946095624885,
+      "median_target_area": 0.057880859374999996,
+      "median_distractors": 4.0,
+      "names_a_side": 0.3546511627906977
+    },
+    "wrong instance": {
+      "failures": 1496,
+      "share_of_failures": 0.3668464933791074,
+      "share_of_pairs": 0.13808381022706295,
+      "median_target_area": 0.06033203125,
+      "median_distractors": 6.0,
+      "names_a_side": 0.2733957219251337
+    },
+    "merged": {
+      "failures": 745,
+      "share_of_failures": 0.1826875919568416,
+      "share_of_pairs": 0.06876499907697987,
+      "median_target_area": 0.06234375,
+      "median_distractors": 5,
+      "names_a_side": 0.3275167785234899
+    },
+    "partial": {
+      "failures": 433,
+      "share_of_failures": 0.10617949975478176,
+      "share_of_pairs": 0.03996677127561381,
+      "median_target_area": 0.129306640625,
+      "median_distractors": 3,
+      "names_a_side": 0.3741339491916859
+    },
+    "spill": {
+      "failures": 531,
+      "share_of_failures": 0.13021088769004413,
+      "share_of_pairs": 0.04901236846963264,
+      "median_target_area": 0.057451171875,
+      "median_distractors": 3,
+      "names_a_side": 0.5009416195856874
+    },
+    "off target": {
+      "failures": 701,
+      "share_of_failures": 0.17189798921039726,
+      "share_of_pairs": 0.06470371054088979,
+      "median_target_area": 0.0708984375,
+      "median_distractors": 3,
+      "names_a_side": 0.3466476462196862
+    }
+  },
+  "examples": [
+    {
+      "group": "empty",
+      "ref_id": 25000,
+      "sentence": "red area top right",
+      "category": "apple",
+      "distractors": 5,
+      "iou": 0.0
+    },
+    {
+      "group": "empty",
+      "ref_id": 22695,
+      "sentence": "far right",
+      "category": "refrigerator",
+      "distractors": 2,
+      "iou": 0.0
+    },
+    {
+      "group": "wrong instance",
+      "ref_id": 3702,
+      "sentence": "the person holding the pie",
+      "category": "person",
+      "distractors": 5,
+      "iou": 0.0
+    },
+    {
+      "group": "wrong instance",
+      "ref_id": 38332,
+      "sentence": "guy right behind meter",
+      "category": "person",
+      "distractors": 9,
+      "iou": 0.0
+    },
+    {
+      "group": "merged",
+      "ref_id": 30295,
+      "sentence": "sheets",
+      "category": "bed",
+      "distractors": 2,
+      "iou": 0.2658796973004977
+    },
+    {
+      "group": "merged",
+      "ref_id": 40126,
+      "sentence": "womans arem in front",
+      "category": "person",
+      "distractors": 4,
+      "iou": 0.26805043050430505
+    },
+    {
+      "group": "partial",
+      "ref_id": 3642,
+      "sentence": "banana with large brown spot close to the right",
+      "category": "banana",
+      "distractors": 8,
+      "iou": 0.049381609607456536
+    },
+    {
+      "group": "partial",
+      "ref_id": 49530,
+      "sentence": "the white chair right above the dog",
+      "category": "chair",
+      "distractors": 2,
+      "iou": 0.05433829973707274
+    },
+    {
+      "group": "spill",
+      "ref_id": 3652,
+      "sentence": "table",
+      "category": "dining table",
+      "distractors": 2,
+      "iou": 0.09804263539891869
+    },
+    {
+      "group": "spill",
+      "ref_id": 32968,
+      "sentence": "anywhere on top of scissor",
+      "category": "scissors",
+      "distractors": 5,
+      "iou": 0.20987606952384608
+    },
+    {
+      "group": "off target",
+      "ref_id": 9066,
+      "sentence": "cake",
+      "category": "cake",
+      "distractors": 2,
+      "iou": 0.0
+    },
+    {
+      "group": "off target",
+      "ref_id": 13513,
+      "sentence": "the yellow stuff under the hotdog without a bun",
+      "category": "hot dog",
+      "distractors": 2,
+      "iou": 0.0
+    }
+  ]
+}

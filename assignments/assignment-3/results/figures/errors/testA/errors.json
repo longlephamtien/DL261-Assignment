@@ -1,0 +1,155 @@
+{
+  "run_id": "improved-fusion-seed0-20261201-223515",
+  "split": "testA",
+  "threshold": 0.5,
+  "pairs": 5657,
+  "failures": 2039,
+  "groups": {
+    "empty": {
+      "failures": 76,
+      "share_of_failures": 0.03727317312408043,
+      "share_of_pairs": 0.013434682694007424,
+      "median_target_area": 0.06046875,
+      "median_distractors": 4.0,
+      "names_a_side": 0.27631578947368424
+    },
+    "wrong instance": {
+      "failures": 852,
+      "share_of_failures": 0.41785188818048064,
+      "share_of_pairs": 0.15060986388545164,
+      "median_target_area": 0.0644189453125,
+      "median_distractors": 5.0,
+      "names_a_side": 0.1795774647887324
+    },
+    "merged": {
+      "failures": 434,
+      "share_of_failures": 0.21284943599803827,
+      "share_of_pairs": 0.07671910906841081,
+      "median_target_area": 0.06703613281250001,
+      "median_distractors": 4.0,
+      "names_a_side": 0.26036866359447003
+    },
+    "partial": {
+      "failures": 199,
+      "share_of_failures": 0.09759686120647376,
+      "share_of_pairs": 0.035177656001414176,
+      "median_target_area": 0.119609375,
+      "median_distractors": 4,
+      "names_a_side": 0.3417085427135678
+    },
+    "spill": {
+      "failures": 225,
+      "share_of_failures": 0.11034820990681707,
+      "share_of_pairs": 0.0397737316598904,
+      "median_target_area": 0.05978515625,
+      "median_distractors": 3,
+      "names_a_side": 0.48
+    },
+    "off target": {
+      "failures": 253,
+      "share_of_failures": 0.12408043158410986,
+      "share_of_pairs": 0.044723351599787874,
+      "median_target_area": 0.080390625,
+      "median_distractors": 3,
+      "names_a_side": 0.3241106719367589
+    }
+  },
+  "examples": [
+    {
+      "group": "empty",
+      "ref_id": 30496,
+      "sentence": "the skinny one getting the evil eyes from miss piggy",
+      "category": "person",
+      "distractors": 2,
+      "iou": 0.0
+    },
+    {
+      "group": "empty",
+      "ref_id": 7249,
+      "sentence": "guy in blue shirt behind catcher",
+      "category": "person",
+      "distractors": 5,
+      "iou": 0.0
+    },
+    {
+      "group": "wrong instance",
+      "ref_id": 18740,
+      "sentence": "blond girl left",
+      "category": "person",
+      "distractors": 3,
+      "iou": 0.0
+    },
+    {
+      "group": "wrong instance",
+      "ref_id": 15094,
+      "sentence": "like a hair off but this guy",
+      "category": "person",
+      "distractors": 5,
+      "iou": 0.0
+    },
+    {
+      "group": "merged",
+      "ref_id": 41214,
+      "sentence": "guy with goatee",
+      "category": "person",
+      "distractors": 3,
+      "iou": 0.15730177850209026
+    },
+    {
+      "group": "merged",
+      "ref_id": 24513,
+      "sentence": "black blob in front of wiimote",
+      "category": "person",
+      "distractors": 4,
+      "iou": 0.2019700008981767
+    },
+    {
+      "group": "partial",
+      "ref_id": 30557,
+      "sentence": "woman in green shirt",
+      "category": "person",
+      "distractors": 12,
+      "iou": 0.052154597956463794
+    },
+    {
+      "group": "partial",
+      "ref_id": 37432,
+      "sentence": "the man is eating",
+      "category": "person",
+      "distractors": 9,
+      "iou": 0.06534018270147138
+    },
+    {
+      "group": "spill",
+      "ref_id": 43292,
+      "sentence": "any plate",
+      "category": "dining table",
+      "distractors": 4,
+      "iou": 0.2009785799717299
+    },
+    {
+      "group": "spill",
+      "ref_id": 40497,
+      "sentence": "male",
+      "category": "person",
+      "distractors": 5,
+      "iou": 0.28174205438261823
+    },
+    {
+      "group": "off target",
+      "ref_id": 35655,
+      "sentence": "jeans in front of puppy sniffing jeans",
+      "category": "person",
+      "distractors": 2,
+      "iou": 0.0
+    },
+    {
+      "group": "off target",
+      "ref_id": 1334,
+      "sentence": "striped shirt",
+      "category": "person",
+      "distractors": 8,
+      "iou": 0.0
+    }
+  ]
+}

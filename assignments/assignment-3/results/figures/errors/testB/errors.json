@@ -1,0 +1,155 @@
+{
+  "run_id": "improved-fusion-seed0-20261201-223515",
+  "split": "testB",
+  "threshold": 0.5,
+  "pairs": 5095,
+  "failures": 2097,
+  "groups": {
+    "empty": {
+      "failures": 101,
+      "share_of_failures": 0.04816404387219838,
+      "share_of_pairs": 0.019823356231599608,
+      "median_target_area": 0.061787109375,
+      "median_distractors": 3,
+      "names_a_side": 0.4158415841584158
+    },
+    "wrong instance": {
+      "failures": 682,
+      "share_of_failures": 0.3252265140677158,
+      "share_of_pairs": 0.1338567222767419,
+      "median_target_area": 0.0555126953125,
+      "median_distractors": 5.0,
+      "names_a_side": 0.37390029325513197
+    },
+    "merged": {
+      "failures": 345,
+      "share_of_failures": 0.16452074391988555,
+      "share_of_pairs": 0.06771344455348381,
+      "median_target_area": 0.059375,
+      "median_distractors": 4,
+      "names_a_side": 0.4463768115942029
+    },
+    "partial": {
+      "failures": 225,
+      "share_of_failures": 0.1072961373390558,
+      "share_of_pairs": 0.04416094210009813,
+      "median_target_area": 0.158740234375,
+      "median_distractors": 3,
+      "names_a_side": 0.4488888888888889
+    },
+    "spill": {
+      "failures": 287,
+      "share_of_failures": 0.1368621840724845,
+      "share_of_pairs": 0.0563297350343474,
+      "median_target_area": 0.062705078125,
+      "median_distractors": 2,
+      "names_a_side": 0.578397212543554
+    },
+    "off target": {
+      "failures": 457,
+      "share_of_failures": 0.21793037672866,
+      "share_of_pairs": 0.08969578017664377,
+      "median_target_area": 0.073125,
+      "median_distractors": 3,
+      "names_a_side": 0.4048140043763676
+    }
+  },
+  "examples": [
+    {
+      "group": "empty",
+      "ref_id": 36689,
+      "sentence": "surfboard not girl ok sandwich close to us",
+      "category": "sandwich",
+      "distractors": 2,
+      "iou": 0.0
+    },
+    {
+      "group": "empty",
+      "ref_id": 31982,
+      "sentence": "pink umbrella second umbrella from left",
+      "category": "umbrella",
+      "distractors": 4,
+      "iou": 0.0
+    },
+    {
+      "group": "wrong instance",
+      "ref_id": 30814,
+      "sentence": "vegetable green and noodle stuff",
+      "category": "bowl",
+      "distractors": 2,
+      "iou": 0.0
+    },
+    {
+      "group": "wrong instance",
+      "ref_id": 47310,
+      "sentence": "corn",
+      "category": "bowl",
+      "distractors": 4,
+      "iou": 0.0
+    },
+    {
+      "group": "merged",
+      "ref_id": 19536,
+      "sentence": "crows and ravens",
+      "category": "book",
+      "distractors": 5,
+      "iou": 0.19219892326706747
+    },
+    {
+      "group": "merged",
+      "ref_id": 48889,
+      "sentence": "elephant trunk",
+      "category": "elephant",
+      "distractors": 2,
+      "iou": 0.21144588744588744
+    },
+    {
+      "group": "partial",
+      "ref_id": 17586,
+      "sentence": "bed on right",
+      "category": "bed",
+      "distractors": 2,
+      "iou": 0.05832183619716543
+    },
+    {
+      "group": "partial",
+      "ref_id": 14848,
+      "sentence": "light blue",
+      "category": "refrigerator",
+      "distractors": 3,
+      "iou": 0.06698597567278868
+    },
+    {
+      "group": "spill",
+      "ref_id": 11330,
+      "sentence": "beighe couch",
+      "category": "chair",
+      "distractors": 2,
+      "iou": 0.2046795952782462
+    },
+    {
+      "group": "spill",
+      "ref_id": 856,
+      "sentence": "front bike",
+      "category": "motorcycle",
+      "distractors": 13,
+      "iou": 0.2381210051066996
+    },
+    {
+      "group": "off target",
+      "ref_id": 46725,
+      "sentence": "car at the back",
+      "category": "car",
+      "distractors": 8,
+      "iou": 0.0
+    },
+    {
+      "group": "off target",
+      "ref_id": 6313,
+      "sentence": "the round glass bowl holding broccoli",
+      "category": "bowl",
+      "distractors": 2,
+      "iou": 0.0
+    }
+  ]
+}
