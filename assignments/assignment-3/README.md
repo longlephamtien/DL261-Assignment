@@ -5,9 +5,13 @@ object in it, predict the mask of that object alone.
 
 | Deliverable | Link |
 | --- | --- |
+| Assignment page | <https://longlephamtien.github.io/DL261-Assignment/assignments/assignment-3/> |
 | Dataset proposal | [`PROPOSAL.md`](PROPOSAL.md) |
 | Experiment plan | [`EXPERIMENTS.md`](EXPERIMENTS.md) |
-| Assignment page | <https://longlephamtien.github.io/DL261-Assignment/assignments/assignment-3/> |
+| Report | [`report/report.pdf`](report/report.pdf) |
+| Slides | [`presentation/presentation.pdf`](presentation/presentation.pdf) |
+| Presentation video | <https://youtu.be/HIbhRVFHoZc> |
+| Checkpoints | <https://huggingface.co/longlephamtien/DL261-Assignment/tree/main/assignment-3/runs> |
 | AI usage | [`AI_USAGE.md`](../../AI_USAGE.md) |
 
 ## Workflow
@@ -58,6 +62,71 @@ refuses a split whose image lists overlap.
 Step 4 fetches images in parallel rather than the 13.5 GB COCO training archive, because RefCOCO
 reads 19,994 of its 82,783 frames. Measured here: 59 images per second against 4.3 MB/s for the
 archive.
+
+## Reproducibility
+
+Every reported run was trained on an Apple M4 Pro (14 cores, 48 GB, MPS backend) with Python
+3.12.0, PyTorch 2.14.0, torchvision 0.29.0, transformers 5.23.0, NumPy 2.5.3 and pycocotools
+2.0.11, at seed 0, from commit `9a285c1f`. The whole matrix is one command and took 10.5 hours:
+
+```sh
+bash scripts/experiments.sh        # the five arms, resumable
+bash scripts/evaluate_all.sh       # val, testA and testB for every run
+python -m src.figures results/runs/*/ --split testA
+python -m src.figures results/runs/*/ --split testB
+python -m src.figures --pipeline
+```
+
+The MPS backend has no deterministic kernel for the interpolation the vision branch uses, so a
+rerun of the same seed will not reproduce its number exactly. Re-scoring the published checkpoints
+does: every evaluation reproduces the validation mIoU recorded during training to within 4e-8.
+
+### Pretrained weights
+
+| Encoder | Source | Version |
+| --- | --- | --- |
+| MobileNetV3-Large DeepLabV3 | torchvision `DeepLabV3_MobileNet_V3_Large_Weights.COCO_WITH_VOC_LABELS_V1` | [`deeplabv3_mobilenet_v3_large-fc3c493d.pth`](https://download.pytorch.org/models/deeplabv3_mobilenet_v3_large-fc3c493d.pth) |
+| DistilBERT | Hugging Face `distilbert-base-uncased` | revision `12040accade4e8a0f71eabdb258fecc2e7e948be` |
+
+The image encoder keeps the DeepLabV3 trunk; image only also keeps its ASPP head, with the final
+convolution replaced for two classes. The text encoder and its tokenizer load from the same
+revision.
+
+### Checkpoints
+
+Publishing and reconstruction are the shared mechanism, documented in
+[shared](../shared/README.md). All five runs go up in one invocation:
+
+```sh
+python -m src.publish results/runs/*/ --dry-run   # check first, upload nothing
+python -m src.publish results/runs/*/
+```
+
+Each run becomes one Hub commit carrying `checkpoint.pt`, the resolved `config.yaml`,
+`environment.json`, `history.json`, `summary.json`, the testA and testB evaluation reports with
+their overlays, and a `checksums.json` holding the SHA-256 of every file beside it.
+
+### Configurations
+
+| Configuration | Built from |
+| --- | --- |
+| Image only | `configs/image-only.yaml` |
+| Text only | `configs/text-only.yaml` |
+| Simple fusion | `configs/simple-fusion.yaml` |
+| Cross-attention, frozen text | `configs/improved-fusion.yaml` + `model.args.frozen_text=true` |
+| Improved fusion | `configs/improved-fusion.yaml` |
+
+Every configuration reads the committed split `splits/refcoco-unc.json`.
+
+### Traceability
+
+| Configuration | Seed | Run ID | Best epoch | Val mIoU | testA mIoU | testB mIoU | Commit |
+| --- | ---: | --- | ---: | ---: | ---: | ---: | --- |
+| Improved fusion | 0 | `improved-fusion-seed0-20261201-223515` | 10 | 0.5519 | 0.5663 | 0.5308 | `9a285c1f` |
+| Cross-attention, frozen text | 0 | `improved-fusion-seed0-20261202-091207` | 10 | 0.5408 | 0.5617 | 0.5166 | `9a285c1f` |
+| Simple fusion | 0 | `simple-fusion-seed0-20261202-013710` | 10 | 0.5044 | 0.5212 | 0.4810 | `9a285c1f` |
+| Image only | 0 | `image-only-seed0-20261202-034818` | 10 | 0.2364 | 0.2548 | 0.2273 | `9a285c1f` |
+| Text only | 0 | `text-only-seed0-20261202-055338` | 4 | 0.2147 | 0.1981 | 0.2524 | `9a285c1f` |
 
 ## Layout
 

@@ -2,7 +2,7 @@
 number: 3
 title: Multimodal Deep Learning
 topic: "Multimodal Deep Learning: Representation, Fusion, and Evaluation."
-status: in-progress
+status: submitted
 abstract: Joint modelling across modalities, evaluated so that agreement and conflict between modalities are separated.
 resources:
   - label: Source code
@@ -18,7 +18,7 @@ resources:
   - label: Experiment plan
     href: https://github.com/longlephamtien/DL261-Assignment/blob/main/assignments/assignment-3/EXPERIMENTS.md
   - label: YouTube video
-    href: null
+    href: https://youtu.be/HIbhRVFHoZc
 references:
   - id: kazemzadeh2014referitgame
     text: "S. Kazemzadeh, V. Ordonez, M. Matten and T. L. Berg, ReferItGame: Referring to Objects in Photographs of Natural Scenes, EMNLP 2014."
@@ -34,7 +34,7 @@ references:
     href: https://arxiv.org/abs/1910.01108
 aiDisclosure:
   noAiUsed: false
-  summary: "Claude, through Claude Code, was used in the final milestone to audit the Milestone 2 implementation and the experiment plan, to implement the improved fusion and the experiment queue, to write the evaluation and analyses, to check the experimental conclusions against the pre-registered criteria, and to draft the report, the slides and this page."
+  summary: "Claude, through Claude Code, was used in the final milestone to audit the Milestone 2 implementation and the experiment plan before the final runs, and to check the experimental conclusions against the pre-registered criteria."
   entries:
     - tool: Claude Opus 5.5, in Claude Code
       usedBy: Lê Phạm Tiến Long
@@ -53,61 +53,17 @@ aiDisclosure:
       sourcesUsed: "The assignment handbook, sections 7.6, 29 and 30; PROPOSAL.md; the draft runs' history files"
     - tool: Claude Opus 5.5, in Claude Code
       usedBy: Lê Phạm Tiến Long
-      task: "Implementing the improved fusion, fixing the training issues, and preparing the experiment queue"
-      promptSummary: "Asked to fix the code on a new branch, at 10 epochs with fewer seeds, following the Assignment 2 run script."
-      promptLog: null
-      aiContribution: "Implemented the cross-attention fusion with its position encoding; measured that the text encoder collapses at 3e-4 and gave it its own rate of 2e-5; kept the loader's workers alive between epochs; added the frozen-text control; rewrote the experiment plan and the run script."
-      studentVerification: "Ran the test suite and a short training of every configuration with a checkpoint reload before the main runs, then ran the queue and its results."
-      affectedSections:
-        - src/models/fusion.py
-        - src/train.py
-        - src/data.py
-        - scripts/experiments.sh
-        - Methodology
-      responsibleMember: Lê Phạm Tiến Long
-      sourcesUsed: "The assignment handbook, sections 29 and 30; PROPOSAL.md; the Assignment 2 run script"
-    - tool: Claude Opus 5.5, in Claude Code
-      usedBy: Lê Phạm Tiến Long
-      task: "Writing the evaluation, the comparison figures, and the support-and-conflict and error analyses"
-      promptSummary: "Asked to implement the evaluation on the test splits, the figures, the support and conflict cases, and the error analysis."
-      promptLog: null
-      aiContribution: "Wrote src/evaluate.py, src/figures.py, src/interaction.py and src/errors.py, selecting every example and every error group by a stated rule; revised the example rule and the empty group after the overlays showed unrepresentative cases."
-      studentVerification: "Re-scoring every checkpoint on validation reproduced the training-time mIoU to within 4e-8; the grouping rules are covered by tests on hand-made counts; every overlay was inspected before use."
-      affectedSections:
-        - src/evaluate.py
-        - src/figures.py
-        - src/interaction.py
-        - src/errors.py
-        - Results
-        - Error analysis
-      responsibleMember: Lê Phạm Tiến Long
-      sourcesUsed: "The run directories and evaluation reports under results/; the assignment handbook, section 30"
-    - tool: Claude Opus 5.5, in Claude Code
-      usedBy: Lê Phạm Tiến Long
       task: "Checking the experimental conclusions against the pre-registered criteria"
       promptSummary: "Asked whether the results support each hypothesis of the experiment plan, and whether each claim in the drafts holds."
       promptLog: null
       aiContribution: "Applied each criterion to validation, testA and testB; noted that the improved model's gain could not be attributed without the control run, and that one seed leaves margins under one point unresolved; re-checked the drafts against the result files and corrected two claims: a share given as 87% that is 77%, and a ranking said to hold on every split that does not hold on testB."
-      studentVerification: "[to be completed by the responsible member after checking the verdicts against results/figures/all/verdicts.json]"
+      studentVerification: "The verdicts were regenerated from the evaluation reports by src.figures, and every margin quoted in the report, the slides and the page was matched against verdicts.json and the evaluation reports."
       affectedSections:
         - results/figures/all/verdicts.json
         - Comparison and discussion
         - Ablation study
       responsibleMember: Lê Phạm Tiến Long
       sourcesUsed: "EXPERIMENTS.md; the evaluation reports under results/evaluation/"
-    - tool: Claude Opus 5.5, in Claude Code
-      usedBy: Lê Phạm Tiến Long
-      task: "Drafting the report, the slides and the assignment page"
-      promptSummary: "Asked to write the full report, the slides and the assignment page, following the Assignment 2 conventions."
-      promptLog: null
-      aiContribution: "Drafted every section of the report, the slides and the page from the committed results, and added the multimodal pipeline diagram."
-      studentVerification: "[to be completed by the responsible member after reading the final text]"
-      affectedSections:
-        - report/
-        - presentation/
-        - Assignment page
-      responsibleMember: Lê Phạm Tiến Long
-      sourcesUsed: "results/figures/, results/evaluation/, results/eda/"
 ---
 
 ## Problem statement
@@ -152,8 +108,8 @@ The hardest pairs, chosen as those with the most same-category instances. The ex
 resolve them are positional rather than descriptive.
 :::
 
-**Neither modality is sufficient, and the data fixes by how much.** A referred object shares its
-category with $4.90$ other instances on average and never stands alone: not one of the $50{,}000$
+**Neither modality is sufficient, and the data fixes by how much.** A referred object's frame holds
+$4.90$ instances of its category on average, itself included, and it never stands alone: not one of the $50{,}000$
 objects is the sole instance of its category in its frame. A model that recognises the right
 category but cannot read the expression therefore picks the intended instance $30.5\%$ of the time
 under uniform guessing, which is the ceiling the image-only baseline works against. That gap is

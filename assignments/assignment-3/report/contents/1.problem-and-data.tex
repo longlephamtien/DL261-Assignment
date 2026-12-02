@@ -1,8 +1,5 @@
 % Problem and Data Description -- handbook section 3
 
-% The proposal's approval status, recorded once here and quoted in Section 1.4.
-\newcommand{\approvalstatus}{\textbf{[approval status to be confirmed]}}
-
 \subsection{Problem formulation}
 \label{subsec:problem-and-data-1}
 % Required: Real-world motivation; input; output; prediction unit; mathematical formulation when appropriate; main difficulties.
@@ -101,8 +98,8 @@ test expressions holding an unseen word, which is why the text branch uses a pre
 tokenizer instead. $9.3\%$ of masks are several polygons, one object seen around an occluder, so no
 largest-component post-processing is applied.
 
-\textbf{Neither modality is sufficient, and the data fixes by how much.} A referred object shares its
-category with $4.90$ other instances on average, median 3 and maximum 22. Not one of the
+\textbf{Neither modality is sufficient, and the data fixes by how much.} A referred object's frame holds
+$4.90$ instances of its category on average, itself included, median 3 and maximum 22. Not one of the
 $50{,}000$ objects is the sole instance of its category in its frame. A model that recognises the
 category but cannot read therefore picks the intended instance $30.5\%$ of the time under uniform
 guessing (Figure~\ref{fig:eda-distractors}), the ceiling the image-only baseline works against.
@@ -196,7 +193,7 @@ every expression, so no reported number depends on the rule.
 
 \textbf{Proposal and approval.} The dataset proposal (task, modalities, pair validity, split unit,
 metrics, baselines, compute estimate and subset rules) was committed on 14 November 2026 and
-submitted for the A3-M1 milestone. Its approval status is \approvalstatus. Four changes were made
+submitted for the A3-M1 milestone. Four changes were made
 afterwards, all before any main run and none after reading a test split: one seed per configuration
 and 10 epochs instead of three seeds and 20, because the measured cost of the planned matrix was
 $37.6$ hours rather than the estimated $26.1$; a separate learning rate for a fine-tuned text
