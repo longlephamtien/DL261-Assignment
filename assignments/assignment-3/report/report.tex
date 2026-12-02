@@ -389,9 +389,40 @@ HO CHI MINH CITY, 2026
 
 \section*{Code Availability}
 \addcontentsline{toc}{section}{Code Availability}
-The implementation, configurations and committed splits are available at
-\url{https://github.com/longlephamtien/DL261-Assignment}, and the assignment page at
-\url{https://longlephamtien.github.io/DL261-Assignment/assignments/assignment-3/}.
+Every deliverable for this assignment is linked from the assignment page,
+\url{https://longlephamtien.github.io/DL261-Assignment/assignments/assignment-3/}, and reachable
+directly below. Each reported number traces to a run directory holding its resolved
+configuration, its environment record and the commit it was produced at, as
+Table~\ref{tab:traceability} sets out.
+
+\noindent\begin{tabularx}{\textwidth}{lX}
+\hline
+\textbf{Source code} & \url{https://github.com/longlephamtien/DL261-Assignment/tree/main/assignments/assignment-3} \\
+\textbf{Dataset proposal} & \url{https://github.com/longlephamtien/DL261-Assignment/blob/main/assignments/assignment-3/PROPOSAL.md} \\
+\textbf{Experiment plan} & \url{https://github.com/longlephamtien/DL261-Assignment/blob/main/assignments/assignment-3/EXPERIMENTS.md} \\
+\textbf{Checkpoints} & \url{https://huggingface.co/longlephamtien/DL261-Assignment/tree/main/assignment-3/runs} \\
+\textbf{Slides} & \url{https://github.com/longlephamtien/DL261-Assignment/blob/main/assignments/assignment-3/presentation/presentation.pdf} \\
+\textbf{Presentation video} & \url{https://youtu.be/HIbhRVFHoZc} \\
+\hline
+\end{tabularx}
+
+\begin{table}[H]
+\centering
+\caption{Traceability of every reported run. All use the split \texttt{splits/refcoco-unc.json}.}
+\label{tab:traceability}
+\scriptsize
+\begin{tabular}{llllr}
+\hline
+\textbf{Configuration} & \textbf{Seed} & \textbf{Run ID} & \textbf{Best epoch} & \textbf{Commit} \\
+\hline
+Improved fusion & 0 & \texttt{improved-fusion-seed0-20261201-223515} & 10 & \texttt{9a285c1f} \\
+Cross-attention, frozen text & 0 & \texttt{improved-fusion-seed0-20261202-091207} & 10 & \texttt{9a285c1f} \\
+Simple fusion & 0 & \texttt{simple-fusion-seed0-20261202-013710} & 10 & \texttt{9a285c1f} \\
+Image only & 0 & \texttt{image-only-seed0-20261202-034818} & 10 & \texttt{9a285c1f} \\
+Text only & 0 & \texttt{text-only-seed0-20261202-055338} & 4 & \texttt{9a285c1f} \\
+\hline
+\end{tabular}
+\end{table}
 
 \printbibliography
 \addcontentsline{toc}{section}{References}

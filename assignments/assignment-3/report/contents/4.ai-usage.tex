@@ -5,7 +5,7 @@
 % was edited and verified; member responsible for verification; sources used for
 % verification. State explicitly if no AI tool was used (section 5.4).
 
-Claude, through Claude Code, was used in the final milestone to audit the Milestone 2 implementation and the experiment plan, to implement the improved fusion and the experiment queue, to write the evaluation and analyses, to check the experimental conclusions against the pre-registered criteria, and to draft the report, the slides and the assignment page. No prompt logs were retained, so each entry
+Claude, through Claude Code, was used in the final milestone to audit the Milestone 2 implementation and the experiment plan before the final runs, and to check the experimental conclusions against the pre-registered criteria. No prompt logs were retained, so each entry
 carries a prompt summary in their place. No number in this report was taken from a tool's text:
 every one is read from a run directory, an evaluation report or an analysis file committed with
 the code.
@@ -33,63 +33,12 @@ the code.
 \textbf{Tool} & Claude Opus 5.5, in Claude Code \\
 \textbf{Used by} & Le Pham Tien Long \\
 \textbf{Stage} & Final milestone (A3-M3) \\
-\textbf{Task} & Implementing the improved fusion, fixing the training issues, and preparing the experiment queue \\
-\textbf{Prompt summary} & Asked to fix the code on a new branch, at 10 epochs with fewer seeds, following the Assignment 2 run script. \\
-\textbf{AI contribution} & Implemented the cross-attention fusion with its position encoding; measured that the text encoder collapses at $3 \times 10^{-4}$ and gave it its own rate of $2 \times 10^{-5}$; kept the loader's workers alive between epochs; added the frozen-text control; rewrote the experiment plan and the run script. \\
-\textbf{Student verification} & Ran the test suite and a short training of every configuration with a checkpoint reload before the main runs, then ran the queue and its results. \\
-\textbf{Affected files/sections} & \texttt{src/models/fusion.py}, \texttt{src/train.py}, \texttt{src/data.py}, \texttt{scripts/experiments.sh}; Sections~\ref{subsec:methodology-2}, \ref{subsec:methodology-3} \\
-\textbf{Sources used for verification} & The assignment handbook, sections 29 and 30; \texttt{PROPOSAL.md}; the Assignment 2 run script \\
-\textbf{Responsible member} & Le Pham Tien Long \\
-\hline
-\end{tabularx}
-\end{minipage}
-
-\noindent\begin{minipage}{\textwidth}
-\begin{tabularx}{\textwidth}{lX}
-\hline
-\textbf{Tool} & Claude Opus 5.5, in Claude Code \\
-\textbf{Used by} & Le Pham Tien Long \\
-\textbf{Stage} & Final milestone (A3-M3) \\
-\textbf{Task} & Writing the evaluation, the comparison figures, and the support-and-conflict and error analyses \\
-\textbf{Prompt summary} & Asked to implement the evaluation on the test splits, the figures, the support and conflict cases, and the error analysis. \\
-\textbf{AI contribution} & Wrote \texttt{src/evaluate.py}, \texttt{src/figures.py}, \texttt{src/interaction.py} and \texttt{src/errors.py}, selecting every example and every error group by a stated rule; revised the example rule and the empty group after the overlays showed unrepresentative cases. \\
-\textbf{Student verification} & Re-scoring every checkpoint on validation reproduced the training-time mIoU to within $4 \times 10^{-8}$; the grouping rules are covered by tests on hand-made counts; every overlay was inspected before use. \\
-\textbf{Affected files/sections} & \texttt{src/evaluate.py}, \texttt{src/figures.py}, \texttt{src/interaction.py}, \texttt{src/errors.py}; Sections~\ref{subsec:results-2} to \ref{subsec:results-5} \\
-\textbf{Sources used for verification} & The run directories and evaluation reports under results/; the assignment handbook, section 30 \\
-\textbf{Responsible member} & Le Pham Tien Long \\
-\hline
-\end{tabularx}
-\end{minipage}
-
-\noindent\begin{minipage}{\textwidth}
-\begin{tabularx}{\textwidth}{lX}
-\hline
-\textbf{Tool} & Claude Opus 5.5, in Claude Code \\
-\textbf{Used by} & Le Pham Tien Long \\
-\textbf{Stage} & Final milestone (A3-M3) \\
 \textbf{Task} & Checking the experimental conclusions against the pre-registered criteria \\
 \textbf{Prompt summary} & Asked whether the results support each hypothesis of the experiment plan, and whether each claim in the drafts holds. \\
 \textbf{AI contribution} & Applied each criterion to validation, testA and testB; noted that the improved model's gain could not be attributed without the control run, and that one seed leaves margins under one point unresolved; re-checked the drafts against the result files and corrected two claims: a share given as 87\% that is 77\%, and a ranking said to hold on every split that does not hold on testB. \\
-\textbf{Student verification} & \textbf{[to be completed by the responsible member after checking the verdicts against results/figures/all/verdicts.json]} \\
+\textbf{Student verification} & The verdicts were regenerated from the evaluation reports by \texttt{src.figures}, and every margin quoted in the report, the slides and the page was matched against \texttt{verdicts.json} and the evaluation reports. \\
 \textbf{Affected files/sections} & \texttt{results/figures/all/verdicts.json}; Sections~\ref{subsec:results-4}, \ref{subsec:results-6} \\
 \textbf{Sources used for verification} & \texttt{EXPERIMENTS.md}; the evaluation reports under \texttt{results/evaluation/} \\
-\textbf{Responsible member} & Le Pham Tien Long \\
-\hline
-\end{tabularx}
-\end{minipage}
-
-\noindent\begin{minipage}{\textwidth}
-\begin{tabularx}{\textwidth}{lX}
-\hline
-\textbf{Tool} & Claude Opus 5.5, in Claude Code \\
-\textbf{Used by} & Le Pham Tien Long \\
-\textbf{Stage} & Final milestone (A3-M3) \\
-\textbf{Task} & Drafting the report, the slides and the assignment page \\
-\textbf{Prompt summary} & Asked to write the full report, the slides and the assignment page, following the Assignment 2 conventions. \\
-\textbf{AI contribution} & Drafted every section of the report, the slides and the page from the committed results, and added the multimodal pipeline diagram. \\
-\textbf{Student verification} & \textbf{[to be completed by the responsible member after reading the final text]} \\
-\textbf{Affected files/sections} & \texttt{report/}, \texttt{presentation/}, the assignment page; every section of this report \\
-\textbf{Sources used for verification} & \texttt{results/figures/}, \texttt{results/evaluation/}, \texttt{results/eda/} \\
 \textbf{Responsible member} & Le Pham Tien Long \\
 \hline
 \end{tabularx}

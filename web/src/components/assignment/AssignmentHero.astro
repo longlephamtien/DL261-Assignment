@@ -1,7 +1,8 @@
 ---
 import type { CollectionEntry } from "astro:content";
-import { ArrowLeft } from "lucide-react";
+import { ArrowDown, ArrowLeft, CirclePlay, Database, FileText, Presentation } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
 import { course } from "@/data/site";
 import { STATUS_LABEL, groupLabel, videoTitle } from "@/lib/content";
 import { url } from "@/lib/paths";
@@ -11,6 +12,18 @@ interface Props {
 }
 
 const { assignment } = Astro.props;
+
+// Shortcuts to the resources a reader opens first, matched by their label in the
+// page's front matter; one without a link yet is left out.
+const shortcuts = [
+  { label: "Report", text: "Report", icon: FileText },
+  { label: "Slides", text: "Slides", icon: Presentation },
+  { label: "YouTube video", text: "Video", icon: CirclePlay },
+  { label: "Checkpoints", text: "Checkpoints", icon: Database },
+].flatMap((shortcut) => {
+  const href = assignment.resources.find((resource) => resource.label === shortcut.label)?.href;
+  return href ? [{ ...shortcut, href }] : [];
+});
 ---
 
 <section class="border-b bg-canvas">
@@ -27,6 +40,21 @@ const { assignment } = Astro.props;
 
     <h1 class="h-page mt-3">{assignment.title}</h1>
     <p class="lead mt-3 max-w-2xl">{assignment.topic}</p>
+
+    <div class="mt-6 flex flex-wrap items-center gap-2">
+      {
+        shortcuts.map(({ text, href, icon: Icon }) => (
+          <a href={href} target="_blank" rel="noreferrer" class={buttonVariants({ variant: "outline" })}>
+            <Icon />
+            {text}
+          </a>
+        ))
+      }
+      <a href="#resources" class={buttonVariants({ variant: "ghost" })}>
+        All resources
+        <ArrowDown />
+      </a>
+    </div>
 
     <dl class="mt-8 grid gap-5 border-t pt-6 sm:grid-cols-3">
       <div>
