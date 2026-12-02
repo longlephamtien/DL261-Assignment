@@ -1,7 +1,146 @@
 % Problem and Data -- handbook section 2.3 requires this coverage
 % Motivation, task definition, dataset, and the exploratory findings that shape the method.
+% Figures are read from ../results/eda/, which notebooks/eda.ipynb writes, so the slides
+% always show the committed EDA output.
 
 \section{Problem and Data}
 
-\begin{frame}{Problem and Data}
+%----------------------------------------------------------
+\begin{frame}{Problem Formulation}
+\begin{itemize}
+    \item \textbf{Task:} referring-expression segmentation. Given a photograph and a short
+          expression naming one object in it, predict the mask of \emph{that object alone}.
+    \item \textbf{Input:} an RGB image $x \in \mathbb{R}^{3 \times H \times W}$ and tokens
+          $w = (w_1, \dots, w_L)$. \textbf{Output:} logits $z = f_\theta(x, w) \in \mathbb{R}^{2 \times H \times W}$,
+          mask $\hat{y}_{ij} = \arg\max_c z_{cij}$.
+    \item \textbf{Prediction unit:} one (image, expression) pair; one photo yields several targets.
+    \item \textbf{Why multimodal:} \textbf{neither modality settles it.} Every target shares its
+          category with another instance in the frame, so the image cannot choose; the text names a
+          position or attribute but cannot say where it lies in pixels.
+    \item \textbf{Research question:} how much of the task does each modality determine by itself,
+          and does the way they are joined change the answer?
+\end{itemize}
+\end{frame}
+
+%----------------------------------------------------------
+\begin{frame}{RefCOCO}
+\scriptsize
+\begin{columns}[T]
+\begin{column}{0.48\textwidth}
+\begin{itemize}
+    \item \textbf{Source:} RefCOCO, UNC partition~\cite{kazemzadeh2014referitgame,yu2016modeling},
+          over MS COCO 2014 images~\cite{lin2014coco}; release 2016-02-04, checksummed.
+    \item \textbf{Collection:} a two-player game; one described, the other had to click. Only
+          expressions that \emph{succeeded} survive.
+    \item \textbf{Size:} 142{,}210 expressions, 50{,}000 objects, 19{,}994 images; 2.84 expressions
+          per object.
+\end{itemize}
+\end{column}
+\begin{column}{0.48\textwidth}
+\begin{itemize}
+    \item \textbf{Pairing:} expression and mask share one COCO annotation id; entity-level, one source.
+    \item \textbf{Licence:} annotations none; images CC per image, 69.5\% NonCommercial, so images are
+          fetched, never redistributed.
+    \item \textbf{Bias:} person is 49.5\% of objects; game language is terse.
+\end{itemize}
+\end{column}
+\end{columns}
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.74\textwidth]{../results/eda/examples.png}
+\caption{The pairs with the most same-category instances.}
+\label{fig:samples}
+\end{figure}
+\end{frame}
+
+%----------------------------------------------------------
+\begin{frame}{Pairs, Missing Modalities, Pair Quality}
+\small
+\begin{table}
+\centering
+\scriptsize
+\caption{The Section 31 EDA items.}
+\begin{tabular}{lr}
+\toprule
+\textbf{Measurement} & \textbf{Value} \\
+\midrule
+Pairs (image, expression, mask)                 & 142{,}210 \\
+Missing expression / image / mask               & 0 / 0 / 0 \\
+Expressions naming more than one object in their image & 0.11\% \\
+Test expressions with a word unseen in train    & 5.1--7.5\% \\
+Masks made of several polygons                  & 9.3\% \\
+Median target area                              & 8.3\% of frame, none under 1\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{block}{What follows}
+\begin{itemize}
+    \item \textbf{No missing-modality path}: there is nothing to handle, and the report says so.
+    \item \textbf{Pretrained subword tokenizer}, not a vocabulary fitted here: one unseen word is most
+          of a three-token expression.
+    \item \textbf{No largest-component post-processing}: it would cut one target in eleven.
+\end{itemize}
+\end{block}
+\end{frame}
+
+%----------------------------------------------------------
+\begin{frame}{Neither Modality Is Sufficient, and the Data Says by How Much}
+\begin{figure}
+    \centering
+    \includegraphics[width=0.80\textwidth]{../results/eda/distractors.png}
+\caption{Same-category instances per target, and what guessing among them reaches.}
+\label{fig:distractors-eda}
+\end{figure}
+
+\vspace{-0.3cm}
+\footnotesize
+\begin{itemize}
+    \item \textbf{No target is alone in its category}: 4.90 same-category instances on average,
+          up to 22. Guessing among them reaches \textbf{30.5\%}, the image-only ceiling.
+    \item \textbf{Text is short and spatial}: 3.50 tokens on average; \textbf{46.3\%} name a side, and
+          the side word matches the target's half \textbf{96.2\%} of the time.
+\end{itemize}
+\end{frame}
+
+%----------------------------------------------------------
+\begin{frame}{Splitting: the Unit Is the Image}
+\small
+\begin{columns}[c]
+\begin{column}{0.50\textwidth}
+\begin{table}
+\centering
+\scriptsize
+\caption{UNC partition.}
+\begin{tabular}{lrrr}
+\toprule
+\textbf{Split} & \textbf{Images} & \textbf{Expr.} & \textbf{Person} \\
+\midrule
+Train & 16{,}994 & 120{,}624 & 49.6\% \\
+Val   &  1{,}500 &  10{,}834 & 50.3\% \\
+testA &      750 &   5{,}657 & 93.0\% \\
+testB &      750 &   5{,}095 &  0.0\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+\end{column}
+\begin{column}{0.48\textwidth}
+\footnotesize
+\begin{itemize}
+    \item Every expression of one photo stays in one split; \textbf{zero image overlap}, measured
+          across all six pairs.
+    \item Committed as a file; a run refuses to start if any image is in the wrong split.
+    \item \textbf{testA and testB are opposites}, people and non-people, so they are
+          \textbf{reported separately}.
+    \item Validation selects; tests are read once.
+\end{itemize}
+\end{column}
+\end{columns}
+
+\vspace{0.2cm}
+\footnotesize
+\textbf{Subset rule:} one expression per object per epoch in training; every expression in
+evaluation. \textbf{Preprocessing:} $320 \times 320$, ImageNet normalisation, masks by nearest
+neighbour, DistilBERT tokenizer; a horizontal flip \textbf{also swaps left and right} in the text.
 \end{frame}

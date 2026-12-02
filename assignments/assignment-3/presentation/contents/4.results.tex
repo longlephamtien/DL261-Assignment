@@ -5,5 +5,217 @@
 
 \section{Results}
 
-\begin{frame}{Results}
+%----------------------------------------------------------
+\begin{frame}{Main Comparison}
+\begin{table}
+\centering
+\caption{Main comparison, seed 0. mIoU is the mean of per-pair foreground IoU.}
+\label{tab:results}
+\scriptsize
+\begin{tabular}{lrrrrccc}
+\toprule
+\textbf{Configuration} & \textbf{Trainable} & \textbf{s/ep} & \textbf{h} & \textbf{ms@1} & \textbf{Val} & \textbf{testA} & \textbf{testB} \\
+\midrule
+Image only                   & 11{,}020{,}594 &   747 & 2.07 & 10.0 & 0.2364 & 0.2548 & 0.2273 \\
+Text only                    & 67{,}937{,}792 &   352 & 0.88 &  3.3 & 0.2147 & 0.1981 & 0.2524 \\
+Simple fusion                &  5{,}582{,}516 &   781 & 2.17 & 11.6 & 0.5044 & 0.5212 & 0.4810 \\
+\quad cross-attn, frozen text &  6{,}223{,}796 &   849 & 2.36 & 12.8 & 0.5408 & 0.5617 & 0.5166 \\
+\textbf{Improved fusion}     & 72{,}586{,}676 & 1{,}086 & 3.02 & 12.7 & \textbf{0.5519} & \textbf{0.5663} & \textbf{0.5308} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\vspace{-0.15cm}
+\footnotesize
+\begin{itemize}
+    \item \textbf{Fusion more than doubles either modality alone:} $+26.8$ points over image only,
+          $+29.0$ over text only on validation, same direction on both test splits.
+    \item \textbf{Cross-attention beats late concatenation by 4.75 points}, and by $4.51$ and
+          $4.98$ on testA and testB. Dice ranks all five as mIoU does.
+    \item \textbf{One seed each}: no standard deviation, and margins under one point are not read
+          as differences.
+\end{itemize}
+\end{frame}
+
+%----------------------------------------------------------
+\begin{frame}{Criteria Applied}
+\small
+\begin{table}
+\centering
+\caption{The pre-registered criteria, margins in mIoU points.}
+\scriptsize
+\begin{tabular}{llrrrl}
+\toprule
+\textbf{ID} & \textbf{Comparison} & \textbf{Val} & \textbf{testA} & \textbf{testB} & \textbf{Verdict} \\
+\midrule
+E2 & Simple fusion $-$ best baseline           & $+26.8$ & $+26.6$ & $+22.9$ & supported \\
+E3 & Improved $-$ simple fusion                & $+4.75$ & $+4.51$ & $+4.98$ & supported \\
+E4 & Improved $-$ image only (text removed)    & $+31.6$ & $+31.2$ & $+30.4$ & supported \\
+E5 & Frozen-text cross-attn $-$ simple fusion  & $+3.65$ & $+4.05$ & $+3.56$ & supported \\
+   & Improved $-$ frozen-text cross-attn       & $+1.11$ & $+0.46$ & $+1.42$ & measured \\
+E6 & Improved above both baselines, A and B    &         &         &         & supported \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{block}{Most of the gain is the fusion operation}
+Frozen text in both, only the fusion changed: $\mathbf{+3.65}$ points. Fine-tuning the encoder adds
+$1.11$. \textbf{77\% of the improvement} is letting each position read the words it needs, not the
+larger trainable text encoder.
+\end{block}
+\end{frame}
+
+%----------------------------------------------------------
+\begin{frame}{Training Behaviour}
+\begin{figure}
+\centering
+\includegraphics[width=0.80\textwidth]{../results/figures/all/learning_curves.png}
+\caption{Solid validation, dashed training. Loss omitted: fusion adds branch losses.}
+\label{fig:curves}
+\end{figure}
+
+\vspace{-0.3cm}
+\footnotesize
+\begin{itemize}
+    \item \textbf{Fusion models still rising at epoch 10}, best epoch = last epoch for all three.
+          Their numbers are \textbf{floors}; the budget was cut from 20 to 10 epochs before training.
+    \item \textbf{Image only is at a ceiling, not undertrained}: flat from 0.216 to 0.236, train--val
+          gap 0.015. Nothing in the image says \emph{which} instance.
+    \item \textbf{Text only peaked at epoch 4}; at the shared $3 \times 10^{-4}$ it had collapsed to an
+          empty mask, fixed with $2 \times 10^{-5}$ for the encoder.
+\end{itemize}
+\end{frame}
+
+%----------------------------------------------------------
+\begin{frame}{The Two Baselines Fail Differently}
+\vspace{-0.2cm}
+\begin{figure}
+\centering
+\includegraphics[width=0.49\textwidth]{../results/figures/all/distractors_testA.png}
+\includegraphics[width=0.49\textwidth]{../results/figures/all/distractors_testB.png}
+\caption{mIoU by same-category instances in the frame, testA left, testB right.}
+\label{fig:distractors}
+\end{figure}
+
+\vspace{-0.3cm}
+\footnotesize
+\begin{itemize}
+    \item \textbf{Image only degrades with crowding} (val $0.294 \rightarrow 0.171$); \textbf{text only
+          is flat} ($0.227 \rightarrow 0.194$). The image knows \emph{what}, the text says \emph{which}.
+    \item \textbf{They swap places between splits}: image better on testA (people), text better on
+          testB, where \textbf{54.0\%} of expressions name a side against 40.4\% on testA, and text
+          only scores 0.298 on those against 0.199 on the rest.
+\end{itemize}
+\end{frame}
+
+%----------------------------------------------------------
+\begin{frame}{Modality Interaction: Support and Conflict}
+\small
+\begin{columns}[T]
+\begin{column}{0.50\textwidth}
+\begin{table}
+\centering
+\scriptsize
+\caption{Share of pairs, resolved at IoU 0.5.}
+\begin{tabular}{lrrr}
+\toprule
+\textbf{Case} & \textbf{Val} & \textbf{testA} & \textbf{testB} \\
+\midrule
+\textbf{Support}  & 47.4\% & 50.5\% & 40.2\% \\
+Agreement         & 15.0\% & 13.4\% & 18.7\% \\
+Image conflict    &  1.5\% &  1.2\% &  2.3\% \\
+Text conflict     &  0.5\% &  0.3\% &  0.9\% \\
+Unresolved        & 35.6\% & 34.5\% & 38.0\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+\end{column}
+\begin{column}{0.48\textwidth}
+\footnotesize
+\textbf{Support}: neither baseline resolves it, the fusion does.\\
+\textbf{Conflict}: a baseline resolves it, the fusion does not.
+
+\vspace{0.2cm}
+\begin{block}{Support is largest where words carry position}
+Fusion gain over image only:\\
+testA \textbf{41.9} points on side-word expressions vs.\ 23.9 on the rest;\\
+testB \textbf{38.4} vs.\ 21.0.
+\end{block}
+\end{column}
+\end{columns}
+
+\vspace{0.1cm}
+\footnotesize
+\textbf{Conflict is rare, at most 3.2\% of pairs}, and an upper bound: some image-only ``wins'' are
+the salient object happening to be the target.
+\end{frame}
+
+%----------------------------------------------------------
+\begin{frame}{Support and Conflict Cases}
+\vspace{-0.25cm}
+\begin{figure}
+\centering
+\includegraphics[height=0.70\textheight]{images/interaction_cases_testB.jpg}
+\caption{testB, chosen by margin. Green ground truth, then image, text, improved, simple.}
+\label{fig:interaction}
+\end{figure}
+
+\vspace{-0.35cm}
+\scriptsize
+\textbf{Support} (rows 1--3): ``white pizza above the red pizza'', image 0.01, text 0.05,
+\textbf{fusion 0.90}. \textbf{Conflict} (rows 4--6): ``the object with many people in black'' is a
+\emph{television showing people}, and both fusions segment a person.
+\end{frame}
+
+%----------------------------------------------------------
+\begin{frame}{Compute Cost}
+\small
+\begin{columns}[T]
+\begin{column}{0.52\textwidth}
+\begin{block}{Parameter count is a poor guide}
+\begin{itemize}
+    \item Simple fusion has the \textbf{fewest} trainable parameters, 5.6M, yet costs more per
+          epoch than image only: its frozen DistilBERT still runs forward.
+    \item Fusion adds \textbf{1.6--2.8 ms} per pair at batch 1 over image only's 10.0 ms.
+    \item At batch 8 image only is the \emph{slowest} image model, 4.01 vs.\ 3.55--3.77 ms,
+          likely its five-branch ASPP head.
+\end{itemize}
+\end{block}
+\end{column}
+\begin{column}{0.46\textwidth}
+\begin{block}{The efficient point}
+Improved fusion: $+39\%$ s/epoch over simple, for $+4.75$ points.
+
+\textbf{Frozen-text cross-attention} gets \textbf{77\%} of that gain at 78\% of the improved
+model's training cost and \textbf{9\%} of its trainable parameters.
+\end{block}
+\end{column}
+\end{columns}
+
+\vspace{0.2cm}
+\footnotesize
+Apple M4 Pro, MPS; PyTorch 2.14.0, transformers 5.23.0; seed 0; checkpoint at best validation mIoU.
+Peak memory not reported: MPS has no peak counter.
+\end{frame}
+
+%----------------------------------------------------------
+\begin{frame}{Qualitative Results}
+\vspace{-0.2cm}
+\begin{figure}
+\centering
+\includegraphics[width=0.66\textwidth]{images/example_correct.jpg}
+
+\vspace{1mm}
+\includegraphics[width=0.66\textwidth]{images/example_failure.jpg}
+\caption{Improved fusion, testA: correct at IoU 0.969 above, failure at 0.071 below.}
+\label{fig:examples}
+\end{figure}
+
+\vspace{-0.3cm}
+\footnotesize
+\begin{itemize}
+    \item \textbf{Position resolves crowds:} ``bottom right corner person'' picks one of 13 people.
+    \item \textbf{Attributes fail:} ``the person wearing sunglasses'', one of 14, names a detail a few
+          pixels wide. The model finds \emph{a} person, the wrong one.
+\end{itemize}
 \end{frame}

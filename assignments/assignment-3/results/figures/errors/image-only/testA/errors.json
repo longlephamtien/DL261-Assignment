@@ -1,0 +1,155 @@
+{
+  "run_id": "image-only-seed0-20261202-034818",
+  "split": "testA",
+  "threshold": 0.5,
+  "pairs": 5657,
+  "failures": 5080,
+  "groups": {
+    "empty": {
+      "failures": 150,
+      "share_of_failures": 0.02952755905511811,
+      "share_of_pairs": 0.0265158211065936,
+      "median_target_area": 0.117333984375,
+      "median_distractors": 10.0,
+      "names_a_side": 0.44
+    },
+    "wrong instance": {
+      "failures": 3064,
+      "share_of_failures": 0.6031496062992125,
+      "share_of_pairs": 0.541629839137352,
+      "median_target_area": 0.07333984375,
+      "median_distractors": 4.0,
+      "names_a_side": 0.4281984334203655
+    },
+    "merged": {
+      "failures": 1041,
+      "share_of_failures": 0.2049212598425197,
+      "share_of_pairs": 0.18401979847975958,
+      "median_target_area": 0.10337890625,
+      "median_distractors": 3,
+      "names_a_side": 0.42267050912584053
+    },
+    "partial": {
+      "failures": 92,
+      "share_of_failures": 0.01811023622047244,
+      "share_of_pairs": 0.01626303694537741,
+      "median_target_area": 0.178740234375,
+      "median_distractors": 4.0,
+      "names_a_side": 0.29347826086956524
+    },
+    "spill": {
+      "failures": 54,
+      "share_of_failures": 0.01062992125984252,
+      "share_of_pairs": 0.009545695598373696,
+      "median_target_area": 0.064326171875,
+      "median_distractors": 2.0,
+      "names_a_side": 0.5185185185185185
+    },
+    "off target": {
+      "failures": 679,
+      "share_of_failures": 0.13366141732283465,
+      "share_of_pairs": 0.1200282835425137,
+      "median_target_area": 0.08865234375,
+      "median_distractors": 4,
+      "names_a_side": 0.390279823269514
+    }
+  },
+  "examples": [
+    {
+      "group": "empty",
+      "ref_id": 48202,
+      "sentence": "man in middle of picture",
+      "category": "person",
+      "distractors": 10,
+      "iou": 0.0
+    },
+    {
+      "group": "empty",
+      "ref_id": 7858,
+      "sentence": "girl on phone thanks for being a good partner",
+      "category": "person",
+      "distractors": 10,
+      "iou": 0.0
+    },
+    {
+      "group": "wrong instance",
+      "ref_id": 21581,
+      "sentence": "guy on far left",
+      "category": "person",
+      "distractors": 8,
+      "iou": 0.0
+    },
+    {
+      "group": "wrong instance",
+      "ref_id": 16566,
+      "sentence": "head at left gray helmet",
+      "category": "person",
+      "distractors": 14,
+      "iou": 0.0
+    },
+    {
+      "group": "merged",
+      "ref_id": 19133,
+      "sentence": "blue lower left",
+      "category": "person",
+      "distractors": 8,
+      "iou": 0.1973607677766468
+    },
+    {
+      "group": "merged",
+      "ref_id": 35655,
+      "sentence": "denim at bottom of photo",
+      "category": "person",
+      "distractors": 2,
+      "iou": 0.21030640668523676
+    },
+    {
+      "group": "partial",
+      "ref_id": 21424,
+      "sentence": "16",
+      "category": "person",
+      "distractors": 12,
+      "iou": 0.042851461523165636
+    },
+    {
+      "group": "partial",
+      "ref_id": 35209,
+      "sentence": "woman with arms around boy in front",
+      "category": "person",
+      "distractors": 14,
+      "iou": 0.07660277594183741
+    },
+    {
+      "group": "spill",
+      "ref_id": 32644,
+      "sentence": "woman right",
+      "category": "person",
+      "distractors": 2,
+      "iou": 0.26565024942036114
+    },
+    {
+      "group": "spill",
+      "ref_id": 35654,
+      "sentence": "head of brown dog and back of white dog",
+      "category": "dog",
+      "distractors": 2,
+      "iou": 0.3198998507390823
+    },
+    {
+      "group": "off target",
+      "ref_id": 43263,
+      "sentence": "pillow over baby head",
+      "category": "bed",
+      "distractors": 2,
+      "iou": 0.0
+    },
+    {
+      "group": "off target",
+      "ref_id": 41212,
+      "sentence": "guy right",
+      "category": "person",
+      "distractors": 3,
+      "iou": 0.0
+    }
+  ]
+}

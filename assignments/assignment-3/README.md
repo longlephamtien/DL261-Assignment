@@ -45,7 +45,7 @@ bash scripts/evaluate_all.sh            # all runs, all three splits, resumable
 python -m src.figures results/runs/*/ --split testA
 python -m src.interaction results/runs/image-only-*/ results/runs/text-only-*/ \
     results/runs/improved-fusion-seed0-20261201-223515/ results/runs/simple-fusion-*/ --split testB
-python -m src.errors improved-fusion-seed0-20261201-223515 --split testB   # failure groups
+python -m src.errors improved-fusion-seed0-20261201-223515 --split testB   # failure groups, per model
 ```
 
 Step 1 refuses an archive whose SHA-256 does not match the one committed in `configs/base.yaml`.

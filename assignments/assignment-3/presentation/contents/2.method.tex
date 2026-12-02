@@ -3,5 +3,129 @@
 
 \section{Method}
 
-\begin{frame}{Method}
+%----------------------------------------------------------
+\begin{frame}{Pipeline}
+\begin{figure}
+\centering
+\includegraphics[width=\textwidth]{../results/figures/pipeline.png}
+\caption{The multimodal pipeline of Section 31.}
+\label{fig:pipeline}
+\end{figure}
+
+\footnotesize
+Every configuration takes this path; the baselines bypass one encoder and the fusion, and the fusion
+models vary only the fusion block. No post-processing: the mask is an \texttt{argmax}.
+\end{frame}
+
+%----------------------------------------------------------
+\begin{frame}{Encoders and the Two Baselines}
+\small
+\begin{columns}[T]
+\begin{column}{0.49\textwidth}
+\begin{block}{Modality A: image}
+DeepLabV3 trunk, MobileNetV3-Large~\cite{chen2017deeplabv3,howard2019mobilenetv3},
+COCO-pretrained. $320^2 \rightarrow V \in \mathbb{R}^{960 \times 20 \times 20}$, stride 16.
+2.97M parameters.
+
+\vspace{0.1cm}
+\textbf{Image only}: the whole DeepLabV3 with its ASPP head, re-headed to 2 classes. 11.0M.
+Cannot tell \emph{which} instance.
+\end{block}
+\end{column}
+\begin{column}{0.49\textwidth}
+\begin{block}{Modality B: text}
+\texttt{distilbert-base-uncased}~\cite{sanh2019distilbert}, one state per token,
+$H \in \mathbb{R}^{L \times 768}$. 66.4M parameters.
+
+\vspace{0.1cm}
+\textbf{Text only}: fine-tuned, mean-pooled, linear to a $32 \times 32$ mask, upsampled. 67.9M.
+Never sees a pixel: a spatial prior.
+\end{block}
+\end{column}
+\end{columns}
+
+\vspace{0.2cm}
+\footnotesize
+\textbf{Alignment} is by construction: expression and mask share one COCO annotation id, loaded row
+by row; the flip keeps them aligned by rewriting side words.
+\end{frame}
+
+%----------------------------------------------------------
+\begin{frame}{Two Fusions That Differ in One Place}
+\small
+\textbf{Simple fusion, late.} Frozen text; pool, broadcast, concatenate:
+\[
+s = \tfrac{1}{|A|}\textstyle\sum_{t \in A} h_t, \qquad f_p = \mathrm{ReLU}\big(\mathrm{BN}(W[\,v_p;\, s\,])\big)
+\]
+\textbf{Improved fusion, intermediate.} Each position attends over the tokens~\cite{vaswani2017attention}:
+\[
+q_p = \mathrm{LN}(W_q v_p) + e_p, \quad a_p = \mathrm{MHA}(q_p, H, H), \quad f_p = \mathrm{ReLU}\big(\mathrm{BN}(W[\,v_p;\, \mathrm{LN}(a_p)\,])\big)
+\]
+
+\vspace{-0.1cm}
+\footnotesize
+\begin{itemize}
+    \item \textbf{Same} $W$, same mask head: only $s$ vs.\ $a_p$ differs. Uniform attention behaves
+          like late fusion.
+    \item $e_p$ is a 2D sinusoidal position code: 46.3\% of expressions name a side, and a query
+          that does not know where it is cannot weigh one.
+    \item 8 heads, width 256; text \textbf{fine-tuned}. Fusion 1.08M vs.\ 0.44M parameters.
+\end{itemize}
+
+\begin{alertblock}{Two changes at once, so a control}
+\textbf{Cross-attention with frozen text}: differs from simple fusion in the fusion alone, and from
+the improved model in fine-tuning alone.
+\end{alertblock}
+\end{frame}
+
+%----------------------------------------------------------
+\begin{frame}{Losses, Training and Metrics}
+\small
+\textbf{Segmentation loss}, cross-entropy plus foreground soft Dice (median target 8.3\% of frame):
+\[
+\ell(z, y) = \mathrm{CE}(z, y) + 1 - \frac{2\sum \pi y + 1}{\sum \pi + \sum y + 1}
+\]
+\textbf{Per-modality losses} (Section 29.2): each fusion model has an image read-out and a text
+read-out, supervised beside the fused output:
+\[
+\mathcal{L} = \ell(z_\text{fused}) + 0.5\,\big(\ell(z_\text{image}) + \ell(z_\text{text})\big)
+\]
+
+\vspace{-0.1cm}
+\footnotesize
+\begin{itemize}
+    \item \textbf{Missing modality}: not applicable, none missing.
+    \item \textbf{Pretraining}: both encoders pretrained; vision always fine-tuned; text fine-tuned at
+          $2 \times 10^{-5}$ (text only, improved) or frozen (simple, control).
+    \item \textbf{Metrics}: per-pair IoU averaged (mIoU, primary), Dice, precision at IoU 0.5.
+\end{itemize}
+\end{frame}
+
+%----------------------------------------------------------
+\begin{frame}{What Was Written, and What Was Imported}
+\small
+\begin{columns}[T]
+\begin{column}{0.49\textwidth}
+\begin{block}{Written by the group}
+\begin{itemize}
+    \item Late and cross-attention fusions, position code
+    \item Text-only head, segmenter, branch read-outs
+    \item Dice and overall losses; per-pair metrics
+    \item Dataset: rasterisation, side-word flip
+    \item Training loop, evaluation, interaction and error analyses, figures
+\end{itemize}
+\end{block}
+\end{column}
+\begin{column}{0.49\textwidth}
+\begin{block}{From libraries}
+\begin{itemize}
+    \item DeepLabV3 + weights: torchvision
+    \item DistilBERT + tokenizer: Hugging Face \texttt{transformers}
+    \item Multi-head attention, layers, AdamW, cosine: PyTorch~\cite{paszke2019pytorch}
+    \item Polygon decoding: \texttt{pycocotools}
+    \item Plots: matplotlib
+\end{itemize}
+\end{block}
+\end{column}
+\end{columns}
 \end{frame}

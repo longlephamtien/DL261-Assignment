@@ -17,7 +17,7 @@ rule that matches names the group:
     spill           P covers at least half of T and spills onto other categories or background
     off target      none of the above: P lies mostly on other categories or background
 
-Writes `results/figures/errors/<split>/`: `errors.json` with each group's count, share of
+Writes `results/figures/errors/<model>/<split>/`: `errors.json` with each group's count, share of
 failures and of all pairs, median target size and distractor count, and the share whose
 expression names a side; and `examples.png`, the two clearest members of each group: the lowest
 IoU among targets at least the split's median size, so that no example is a target too small to
@@ -44,7 +44,7 @@ from shared.figures import save
 
 from .data import IMAGENET_MEAN, IMAGENET_STD, collate, build_dataloaders
 from .evaluate import _tint, load_checkpoint
-from .figures import FIGURES, SPLITS
+from .figures import FIGURES, SPLITS, configuration
 from .interaction import names_a_side
 from .utils import evaluation_dir, resolve_path, run_dir as resolve_run
 
@@ -185,7 +185,8 @@ def main(argv: list[str] | None = None) -> int:
         rows.append({"index": index, **pairs[index], **counts, "group": classify(
             counts["predicted"], counts["on_target"], counts["on_distractors"], counts["target"])})
 
-    output = resolve_path(FIGURES) / "errors" / args.split
+    slug = configuration(config, summary).lower().replace(", ", "-").replace(" ", "-")
+    output = resolve_path(FIGURES) / "errors" / slug / args.split
     result = {
         "run_id": summary["run_id"],
         "split": args.split,

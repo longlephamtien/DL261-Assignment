@@ -3,5 +3,62 @@
 
 \section{Experimental Setup}
 
-\begin{frame}{Experimental Setup}
+%----------------------------------------------------------
+\begin{frame}{One Protocol for Every Configuration}
+\small
+\begin{table}
+\centering
+\scriptsize
+\caption{Shared protocol, \texttt{configs/base.yaml}.}
+\begin{tabular}{ll}
+\toprule
+\textbf{Setting} & \textbf{Value} \\
+\midrule
+Optimizer      & AdamW, $3 \times 10^{-4}$; fine-tuned text encoder $2 \times 10^{-5}$; weight decay 0.05 \\
+Batch, epochs  & 8; at most 10, cosine schedule \\
+Loss           & CE + Dice; fusion adds $0.5 \times$ the two branch losses \\
+Checkpoint     & best validation mIoU; early stopping after 5 epochs \\
+Seed           & 0 for every configuration \\
+Hardware       & Apple M4 Pro, 48\,GB, MPS; PyTorch 2.14.0, transformers 5.23.0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{alertblock}{The budget changed before training, and why}
+Planned: 3 seeds, 20 epochs, \textbf{26.1 h} estimated from training steps. Measured on the real
+pass, with validation and loading: \textbf{37.6 h}. Cut to \textbf{1 seed, 10 epochs, 10.5 h}, recorded
+in the plan before any main run.
+\end{alertblock}
+
+\footnotesize
+\textbf{Found before training:} at $3 \times 10^{-4}$ the text encoder collapses (draft text only:
+empty mask). 1{,}000-step probe: mIoU 0.046 at $3 \times 10^{-4}$ vs.\ \textbf{0.183} at $2 \times 10^{-5}$.
+\end{frame}
+
+%----------------------------------------------------------
+\begin{frame}{Six Experiments, Each With a Criterion Fixed in Advance}
+\scriptsize
+\begin{table}
+\centering
+\begin{tabular}{lp{0.50\textwidth}p{0.38\textwidth}}
+\toprule
+\textbf{ID} & \textbf{Hypothesis $\rightarrow$ changed factor} & \textbf{Conclusion criterion} \\
+\midrule
+E1 & Image cannot pick the instance; text cannot draw the mask $\rightarrow$ one modality removed & Each trains to non-trivial masks \\
+E2 & Both modalities beat either $\rightarrow$ late concatenation & $\geq 1$ point above both baselines on val; testA, testB agree \\
+E3 & Attending over tokens beats a pooled vector $\rightarrow$ cross-attention + fine-tuning & $\geq 2$ points above E2 on val; no test drop $> 1$ \\
+E4 & Language is needed to pick the instance $\rightarrow$ text removed & mIoU falls on val, testA, testB \\
+E5 & Interaction, not fine-tuning, makes E3's gain $\rightarrow$ cross-attention, text frozen & Above E2 on val; no test drop $> 1$ \\
+E6 & The model is not only learning people $\rightarrow$ none & Above the baselines on testA and testB \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\vspace{-0.1cm}
+\small
+\begin{block}{Decision rules}
+Select on validation mIoU only; within 1 point, prefer the cheaper. Read testA and testB once. With
+one seed, \textbf{no margin under one point is read as a difference}, and a failed criterion is
+reported as not supported.
+\end{block}
 \end{frame}

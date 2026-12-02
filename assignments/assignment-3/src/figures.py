@@ -1,6 +1,7 @@
 """Plots and tables derived from finished runs. Implemented by #158.
 
     python -m src.figures results/runs/*/ [--name all] [--split testA]
+    python -m src.figures --pipeline
 
 Writes `results/figures/<name>/`: the learning curves, the metrics table of the chosen split, mIoU
 by same-category instance count, and `verdicts.json`, the criteria of EXPERIMENTS.md applied to
@@ -157,12 +158,75 @@ def verdicts(reports: dict[str, dict[str, EvaluationReport]]) -> list[dict]:
     return found
 
 
+BLUE, DARK, RUST, GREEN, GREY = "#1488D8", "#030391", "#C1440E", "#2E7D32", "#55606B"
+
+# (key, x, y, width, height, title, detail, colour): the multimodal form of section 31.
+BOXES = [
+    ("raw", 0.3, 5.2, 2.4, 1.15, "Raw paired data", "RefCOCO (UNC): image,\nexpression, polygon by ann_id", GREY),
+    ("pre", 3.2, 5.2, 2.4, 1.15, "Preprocessing", "resize 320x320, mask by\nnearest, flip swaps left/right", GREY),
+    ("load", 6.1, 5.2, 2.4, 1.15, "Data loader", "image 3x320x320, tokens\nN x L + attention, mask", GREY),
+    ("vision", 9.1, 6.0, 2.6, 1.0, "Image encoder", "MobileNetV3 (DeepLabV3)\n960 x 20 x 20, stride 16", BLUE),
+    ("text", 9.1, 4.6, 2.6, 1.0, "Text encoder", "DistilBERT, one state\nper token, L x 768", BLUE),
+    ("fusion", 12.3, 5.2, 2.6, 1.15, "Fusion", "late concat (pooled) or\ncross-attention per position", DARK),
+    ("loss", 12.3, 2.6, 2.6, 1.15, "Loss", "CE + Dice on fused mask\n+ 0.5 x (image + text heads)", RUST),
+    ("opt", 9.1, 2.6, 2.6, 1.15, "Optimization", "AdamW 3e-4, text 2e-5,\ncosine over 10 epochs", RUST),
+    ("pred", 6.1, 2.6, 2.4, 1.15, "Prediction", "mask head, bilinear to\n320x320, argmax", BLUE),
+    ("eval", 3.2, 2.6, 2.4, 1.15, "Evaluation", "per-pair IoU, Dice, P@0.5\nval each epoch", GREEN),
+    ("report", 0.3, 2.6, 2.4, 1.15, "Reporting", "best val checkpoint;\ntestA, testB read once", GREEN),
+]
+
+ARROWS = [("raw", "pre"), ("pre", "load"), ("load", "vision"), ("load", "text"), ("vision", "fusion"),
+          ("text", "fusion"), ("fusion", "loss"), ("loss", "opt"), ("opt", "pred"), ("pred", "eval"),
+          ("eval", "report")]
+
+
+def plot_pipeline(path: Path) -> None:
+    """The pipeline diagram of the report, which depends on no run."""
+    from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
+
+    boxes = {key: (x, y, w, h) for key, x, y, w, h, *_ in BOXES}
+    fig, ax = plt.subplots(figsize=(13.2, 4.6))
+    for key, x, y, w, h, title, detail, colour in BOXES:
+        ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.05,rounding_size=0.12",
+                                    linewidth=1.4, edgecolor=colour, facecolor=colour + "14"))
+        ax.text(x + w / 2, y + h - 0.27, title, ha="center", va="center", fontsize=10,
+                fontweight="bold", color=colour)
+        ax.text(x + w / 2, y + 0.36, detail, ha="center", va="center", fontsize=7.2, color="#333333")
+
+    def anchor(key: str, side: str) -> tuple[float, float]:
+        x, y, w, h = boxes[key]
+        return {"left": (x, y + h / 2), "right": (x + w, y + h / 2),
+                "top": (x + w / 2, y + h), "bottom": (x + w / 2, y)}[side]
+
+    for start, end in ARROWS:
+        (sx, sy, _, sh), (ex, ey, _, eh) = boxes[start], boxes[end]
+        if abs((sy + sh / 2) - (ey + eh / 2)) < 0.05 or start in ("load", "vision", "text"):
+            forward = sx < ex
+            tail, head = anchor(start, "right" if forward else "left"), anchor(end, "left" if forward else "right")
+        else:
+            tail, head = anchor(start, "bottom"), anchor(end, "top")
+        ax.add_patch(FancyArrowPatch(tail, head, arrowstyle="-|>", mutation_scale=11, linewidth=1.2,
+                                     color=GREY))
+    ax.text(15.1, 5.75, "per pair", fontsize=8, style="italic", color=DARK, ha="left", va="center")
+    ax.text(15.1, 3.15, "per batch", fontsize=8, style="italic", color=RUST, ha="left", va="center")
+    ax.set_xlim(0, 16.2)
+    ax.set_ylim(2.3, 7.3)
+    ax.axis("off")
+    save(fig, path)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Export curves, the metrics table and the verdicts.")
-    parser.add_argument("runs", nargs="+", type=resolve_run, help="run ids, or paths to the run directories")
+    parser.add_argument("runs", nargs="*", type=resolve_run, help="run ids, or paths to the run directories")
+    parser.add_argument("--pipeline", action="store_true", help="write the pipeline diagram and stop")
     parser.add_argument("--name", default="all", help="comparison directory")
     parser.add_argument("--split", choices=SPLITS, default="val", help="split of the table and slices")
     args = parser.parse_args(argv)
+    if args.pipeline:
+        plot_pipeline(resolve_path(FIGURES) / "pipeline")
+        return 0
+    if not args.runs:
+        parser.error("give at least one run, or --pipeline")
 
     histories: dict[str, list[list[dict]]] = {}
     reports: dict[str, dict[str, EvaluationReport]] = {}

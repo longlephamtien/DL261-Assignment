@@ -208,4 +208,62 @@ Copy the template into the section for the assignment you are working on and fil
 
 ## Assignment 3
 
-No entries yet.
+### Auditing the Milestone 2 implementation and the experiment plan before the final runs
+
+- **Tool:** Claude Opus 5.5, in Claude Code
+- **Used by:** Lê Phạm Tiến Long
+- **Stage:** Assignment 3, Milestone 3 final
+- **Prompt summary:** Asked what Milestone 3 still required, and to check the existing code and experiment plan against it
+- **AI contribution:** Found four problems: the simple and improved configurations differed in two factors, the fusion and whether the text encoder is frozen, so the planned ablation could not attribute a gain; the draft text-only baseline predicted an empty mask, later traced to its learning rate; the proposal defines mIoU over foreground and background while the code scores the foreground only; and the compute estimate omitted validation and loading, which put the planned matrix at about 38 hours
+- **Student verification:** Checked each finding against the configuration files, the metric code and the draft runs' histories, then decided the budget of one seed and 10 epochs and the added control run
+- **Affected files/sections:** `assignments/assignment-3/EXPERIMENTS.md`, `configs/`; report Data splitting, Experimental design, Training behaviour
+- **Responsible member:** Lê Phạm Tiến Long
+- **Sources used for verification:** The assignment handbook, sections 7.6, 29 and 30; PROPOSAL.md; the draft runs' history files
+
+### Implementing the improved fusion, fixing the training issues, and preparing the experiment queue
+
+- **Tool:** Claude Opus 5.5, in Claude Code
+- **Used by:** Lê Phạm Tiến Long
+- **Stage:** Assignment 3, Milestone 3 final
+- **Prompt summary:** Asked to fix the code on a new branch, at 10 epochs with fewer seeds, following the Assignment 2 run script
+- **AI contribution:** Implemented the cross-attention fusion with its position encoding; measured that the text encoder collapses at 3e-4 and gave it its own rate of 2e-5; kept the loader's workers alive between epochs; added the frozen-text control; rewrote the experiment plan and the run script
+- **Student verification:** Ran the test suite and a short training of every configuration with a checkpoint reload before the main runs, then ran the queue and its results
+- **Affected files/sections:** `src/models/fusion.py`, `src/train.py`, `src/data.py`, `scripts/experiments.sh`; report Baseline and main methods, Training setup
+- **Responsible member:** Lê Phạm Tiến Long
+- **Sources used for verification:** The assignment handbook, sections 29 and 30; PROPOSAL.md; the Assignment 2 run script
+
+### Writing the evaluation, the comparison figures, and the support-and-conflict and error analyses
+
+- **Tool:** Claude Opus 5.5, in Claude Code
+- **Used by:** Lê Phạm Tiến Long
+- **Stage:** Assignment 3, Milestone 3 final
+- **Prompt summary:** Asked to implement the evaluation on the test splits, the figures, the support and conflict cases, and the error analysis
+- **AI contribution:** Wrote src/evaluate.py, src/figures.py, src/interaction.py and src/errors.py, selecting every example and every error group by a stated rule; revised the example rule and the empty group after the overlays showed unrepresentative cases
+- **Student verification:** Re-scoring every checkpoint on validation reproduced the training-time mIoU to within 4e-8; the grouping rules are covered by tests on hand-made counts; every overlay was inspected before use
+- **Affected files/sections:** `src/evaluate.py`, `src/figures.py`, `src/interaction.py`, `src/errors.py`; report Quantitative results to Error analysis
+- **Responsible member:** Lê Phạm Tiến Long
+- **Sources used for verification:** The run directories and evaluation reports under results/; the assignment handbook, section 30
+
+### Checking the experimental conclusions against the pre-registered criteria
+
+- **Tool:** Claude Opus 5.5, in Claude Code
+- **Used by:** Lê Phạm Tiến Long
+- **Stage:** Assignment 3, Milestone 3 final
+- **Prompt summary:** Asked whether the results support each hypothesis of the experiment plan, and whether each claim in the drafts holds
+- **AI contribution:** Applied each criterion to validation, testA and testB; noted that the improved model's gain could not be attributed without the control run, and that one seed leaves margins under one point unresolved; re-checked the drafts against the result files and corrected two claims: a share given as 87% that is 77%, and a ranking said to hold on every split that does not hold on testB
+- **Student verification:** [to be completed by the responsible member after checking the verdicts against results/figures/all/verdicts.json]
+- **Affected files/sections:** `results/figures/all/verdicts.json`; report Comparison and discussion, Ablation study
+- **Responsible member:** Lê Phạm Tiến Long
+- **Sources used for verification:** EXPERIMENTS.md; the evaluation reports under results/evaluation/
+
+### Drafting the report, the slides and the assignment page
+
+- **Tool:** Claude Opus 5.5, in Claude Code
+- **Used by:** Lê Phạm Tiến Long
+- **Stage:** Assignment 3, Milestone 3 final
+- **Prompt summary:** Asked to write the full report, the slides and the assignment page, following the Assignment 2 conventions
+- **AI contribution:** Drafted every section of the report, the slides and the page from the committed results, and added the multimodal pipeline diagram
+- **Student verification:** [to be completed by the responsible member after reading the final text]
+- **Affected files/sections:** `assignments/assignment-3/report/`, `presentation/`, `web/src/content/assignments/assignment-3.mdx`
+- **Responsible member:** Lê Phạm Tiến Long
+- **Sources used for verification:** results/figures/, results/evaluation/, results/eda/

@@ -4,35 +4,448 @@
 \label{subsec:results-1}
 % Required: Loss and metric curves; selected checkpoint; overfitting or underfitting; training time; implementation issues and fixes.
 
+Five runs were trained at seed 0 for at most 10 epochs, 10.5 hours in total on one machine, run
+consecutively so that their timings compare. Figure~\ref{fig:curves} shows validation and training
+curves for each. The loss is not plotted: a fusion model's objective adds its two branch losses to
+the fused one, so it is not on the same scale as a unimodal model's, and the panels show mIoU and
+precision at IoU $0.5$ instead.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{images/learning_curves.pdf}
+    \caption{Learning curves; solid validation, dashed training, one seed per configuration.}
+    \label{fig:curves}
+\end{figure}
+
+\textbf{The budget was too short for the three fusion models, so their numbers are floors.} All
+three reached their best validation mIoU at the last epoch, and all three were still rising: the
+improved fusion went from $0.539$ to $0.548$ to $0.552$ over epochs 8 to 10, the simple fusion
+from $0.499$ to $0.500$ to $0.504$, and the frozen-text control from $0.535$ to $0.533$ to $0.541$.
+The plan had allowed 20 epochs. Measured on the real pass, validation and loading included, the
+planned matrix would have taken $37.6$ hours, against the $26.1$ the proposal estimated from
+training steps alone, so the budget was cut to one seed and 10 epochs before any main run, and the
+cut is recorded in the experiment plan.
+
+\textbf{The two baselines stopped improving for a reason, not for lack of time.} The image-only
+model also peaked at epoch 10, but its validation curve is nearly flat, from $0.216$ at epoch 1 to
+$0.236$ at epoch 10 with a dip to $0.198$ between. Its train-to-validation gap at the selected
+epoch is only $0.015$. That is the behaviour of a model at a ceiling rather than an undertrained
+one, and the ceiling is the one the EDA predicted: without the expression, nothing in the input
+says which of $4.90$ same-category instances is meant. The text-only model peaked at epoch 4
+($0.215$) and early stopping ended it at epoch 9, with a gap of $0.004$.
+
+\textbf{Overfitting is mild and grows with capacity.} The train-to-validation mIoU gap at the
+selected epoch is $0.060$ for the improved fusion, $0.054$ for the frozen-text control and $0.032$
+for the simple fusion. None of the validation curves has turned down.
+
+\textbf{Each modality's own head measures what its stream carries.} In every fusion model the
+image branch reaches a validation loss of $0.977$, whatever the fusion, which is expected since it
+reads the same visual features. The text branch reaches $1.000$ when the encoder is fine-tuned and
+$1.058$ when it is frozen: fine-tuning makes the expression alone a better spatial predictor.
+
+\textbf{Four implementation issues were found and fixed before the main runs.}
+\begin{enumerate}[nosep]
+    \item \emph{The text encoder collapsed at the shared learning rate.} The draft's text-only model
+          predicted an empty mask. Probing 1{,}000 steps at two rates gave validation mIoU $0.046$
+          at $3 \times 10^{-4}$ and $0.183$ at $2 \times 10^{-5}$, so a fine-tuned encoder now
+          trains at $2 \times 10^{-5}$ in a parameter group of its own.
+    \item \emph{The data loader restarted its workers on every pass}, about 29 seconds per pass and
+          nearly a minute per epoch; workers are now kept alive between epochs.
+    \item \emph{The simple and improved models differed in two factors}, the fusion operation and
+          whether the text encoder is frozen. A control run, cross-attention over a frozen encoder,
+          separates them (Section~\ref{subsec:results-6}).
+    \item \emph{The proposal's compute estimate omitted validation and loading}, the cause of the
+          budget cut above.
+\end{enumerate}
 
 \subsection{Quantitative results}
 \label{subsec:results-2}
 % Required: Primary and secondary metrics; parameter counts; training and inference time; configurations; mean and standard deviation over multiple runs where feasible.
 % Also required: Section 29.3: metrics for the chosen task. Section 30: report hardware, software versions, seeds, checkpoint rules, and training and inference cost.
 
+Table~\ref{tab:results} gives the primary metric on every split together with the cost, and
+Table~\ref{tab:secondary} the secondary metrics. Validation mIoU selected the checkpoints and is
+the quantity the criteria of the experiment plan are applied to. testA and testB were each read
+once, after selection, and are reported separately because they hold people and non-people by
+construction. Re-scoring every checkpoint on validation reproduces the mIoU recorded during
+training to within $4 \times 10^{-8}$, which confirms that the scored checkpoint is the one
+selected.
+
+\begin{table}[H]
+\centering
+\caption{Main comparison. mIoU is the mean of per-pair foreground IoU; inference is per pair, without autograd, at batch size 1 and 8.}
+\label{tab:results}
+\small
+\begin{tabular}{lrrrrrccc}
+\toprule
+\textbf{Configuration} & \textbf{Trainable} & \textbf{s/ep} & \textbf{h} & \textbf{ms@1} & \textbf{ms@8} & \textbf{Val} & \textbf{testA} & \textbf{testB} \\
+\midrule
+Image only                    & 11{,}020{,}594 &   747 & 2.07 & 10.0 & 4.01 & 0.2364 & 0.2548 & 0.2273 \\
+Text only                     & 67{,}937{,}792 &   352 & 0.88 &  3.3 & 0.53 & 0.2147 & 0.1981 & 0.2524 \\
+Simple fusion                 &  5{,}582{,}516 &   781 & 2.17 & 11.6 & 3.55 & 0.5044 & 0.5212 & 0.4810 \\
+Cross-attention, frozen text  &  6{,}223{,}796 &   849 & 2.36 & 12.8 & 3.73 & 0.5408 & 0.5617 & 0.5166 \\
+\textbf{Improved fusion}      & 72{,}586{,}676 & 1{,}086 & 3.02 & 12.7 & 3.77 & \textbf{0.5519} & \textbf{0.5663} & \textbf{0.5308} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Secondary metrics: mean per-pair Dice, and precision at IoU $0.5$.}
+\label{tab:secondary}
+\small
+\begin{tabular}{lcccccc}
+\toprule
+& \multicolumn{2}{c}{\textbf{Val}} & \multicolumn{2}{c}{\textbf{testA}} & \multicolumn{2}{c}{\textbf{testB}} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+\textbf{Configuration} & \textbf{Dice} & \textbf{P@0.5} & \textbf{Dice} & \textbf{P@0.5} & \textbf{Dice} & \textbf{P@0.5} \\
+\midrule
+Image only                   & 0.3405 & 0.1061 & 0.3694 & 0.1020 & 0.3231 & 0.1274 \\
+Text only                    & 0.3179 & 0.0763 & 0.2975 & 0.0516 & 0.3672 & 0.1131 \\
+Simple fusion                & 0.6130 & 0.5614 & 0.6328 & 0.5777 & 0.5873 & 0.5237 \\
+Cross-attention, frozen text & 0.6476 & 0.6064 & 0.6695 & 0.6293 & 0.6232 & 0.5664 \\
+\textbf{Improved fusion}     & \textbf{0.6572} & \textbf{0.6236} & \textbf{0.6723} & \textbf{0.6396} & \textbf{0.6359} & \textbf{0.5884} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Every number is one seed.} The budget left no room for repeats, so no standard deviation
+is reported and no margin below about one percentage point is treated as a difference. The
+Assignment~2 runs of the same backbone under the same protocol showed a seed-to-seed standard
+deviation of $0.005$ mIoU, which gives a sense of scale but not a measurement for these models.
+
+\textbf{The metrics agree on the ranking, with one exception.} Dice orders the five configurations
+as mIoU does on every split. Precision at $0.5$ does too, except on testB, where it puts the
+image-only model ($0.127$) above the text-only one ($0.113$) while mIoU puts them the other way:
+the text-only model overlaps many targets partly and few by half. The two baselines also swap
+places between testA and testB, which Section~\ref{subsec:results-4} explains.
+
+\textbf{Masks are found more reliably than they are drawn precisely.} For the improved fusion on
+validation, precision falls from $0.624$ at IoU $0.5$ to $0.412$ at $0.7$ and $0.056$ at $0.9$.
+Six pairs in ten land on the right object, but few are outlined closely; Section~\ref{subsec:results-5}
+locates the causes in resolution as well as in grounding.
+
+\textbf{Setup.} Apple M4 Pro, 14 cores, 48~GB, MPS backend; Python 3.12.0, PyTorch 2.14.0,
+torchvision 0.29.0, transformers 5.23.0. Seed 0 for every run; checkpoint at the highest
+validation mIoU, early stopping after 5 epochs without improvement; all five runs from commit
+\texttt{9a285c1}. Peak memory is not reported: the MPS backend exposes no peak counter, only a
+driver pool that grows over the process.
 
 \subsection{Qualitative results}
 \label{subsec:results-3}
 % Required: Correct predictions; difficult but correct cases; failures; predictions against ground truth; task-appropriate visualizations.
 
+Examples are chosen by a fixed rule rather than by hand: the correct case is the pair with the
+highest IoU; the difficult case the highest IoU of at least $0.5$ among the pairs with the most
+same-category instances; and the failure the most crowded pair with IoU below $0.1$ whose target is
+at least the split's median size, so that no failure is merely a target too small to see.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{images/example_correct.jpg}
+    \includegraphics[width=\textwidth]{images/example_difficult.jpg}
+    \includegraphics[width=\textwidth]{images/example_failure.jpg}
+    \caption{The improved fusion on testA: a correct case at IoU $0.969$, a difficult case at
+             $0.942$ and a failure at $0.071$. Each row shows the frame, the ground truth, the
+             prediction, and the pixels that differ: missed in blue, extra in red.}
+    \label{fig:examples}
+\end{figure}
+
+\textbf{Spatial words resolve crowded scenes.} The correct case, ``bottom right corner person'',
+picks one person out of 13, and the difficult case, ``leftmost guy'', one out of 14, at IoU
+$0.969$ and $0.942$. Both expressions name a position.
+
+\textbf{Attributes are where it fails.} The failure, ``the person wearing sunglasses'', is in a
+frame of 14 people and names an attribute that covers a few pixels of the target. The model
+segments a person, but the wrong one. This is the single largest error group of
+Section~\ref{subsec:results-5}, and it is concentrated on expressions that describe rather than
+locate.
 
 \subsection{Comparison and discussion}
 \label{subsec:results-4}
 % Required: Which method is better and by how much; where differences appear; causes in data, architecture, loss or training; accuracy, speed and parameter trade-offs; whether hypotheses are supported; conclusions that cannot yet be drawn. Listing metrics and declaring the highest score best is not sufficient.
 % Also required: Section 30: unimodal versus multimodal comparison; cases where modalities support each other and cases where they conflict; compute-cost analysis. Multimodal results need not beat unimodal ones, but a shortfall must be explained with evidence.
 
+\begin{table}[H]
+\centering
+\caption{The criteria of the experiment plan, applied. Margins in mIoU percentage points.}
+\label{tab:verdicts}
+\small
+\begin{tabular}{llrrrl}
+\toprule
+\textbf{ID} & \textbf{Comparison} & \textbf{Val} & \textbf{testA} & \textbf{testB} & \textbf{Verdict} \\
+\midrule
+E2 & Simple fusion $-$ image only                & $+26.8$ & $+26.6$ & $+25.4$ & supported \\
+   & Simple fusion $-$ text only                 & $+29.0$ & $+32.3$ & $+22.9$ & \\
+E3 & Improved $-$ simple fusion                  & $+4.75$ & $+4.51$ & $+4.98$ & supported \\
+E4 & Improved $-$ image only (text removed)      & $+31.6$ & $+31.2$ & $+30.4$ & supported \\
+E5 & Frozen-text cross-attention $-$ simple      & $+3.65$ & $+4.05$ & $+3.56$ & supported \\
+   & Improved $-$ frozen-text cross-attention    & $+1.11$ & $+0.46$ & $+1.42$ & measured \\
+E6 & Improved above both baselines on testA and testB & & & & supported \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Neither modality is enough, and together they are worth more than twice either.} The simple
+fusion exceeds the image-only model by $26.8$ points and the text-only model by $29.0$ on
+validation, with the same direction on both test splits, so E2 is supported well past its
+one-point threshold. The two baselines land close together, $0.236$ and $0.215$, but for opposite
+reasons, which the slices in Figure~\ref{fig:distractors} separate.
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}{0.49\textwidth}
+        \includegraphics[width=\textwidth]{images/distractors_testA.pdf}
+    \end{subfigure}
+    \begin{subfigure}{0.49\textwidth}
+        \includegraphics[width=\textwidth]{images/distractors_testB.pdf}
+    \end{subfigure}
+    \caption{mIoU by the number of same-category instances in the frame, testA left and testB right.}
+    \label{fig:distractors}
+\end{figure}
+
+\textbf{The image-only model degrades with crowding, the text-only model does not.} On validation
+the image-only model falls from $0.294$ with two same-category instances to $0.171$ with six or
+more, the slope the EDA's chance-level ceiling predicts. The text-only model is flat, $0.227$ to
+$0.194$, because it never sees how many instances there are. The image knows \emph{what} and cannot
+say \emph{which}; the text says \emph{which} and cannot say \emph{where} in pixels.
+
+\textbf{The two baselines swap places between the test splits, and the data says why.} The
+image-only model is better on testA ($0.255$ against $0.198$) and the text-only model on testB
+($0.252$ against $0.227$). Expressions that name a side, \emph{left}, \emph{right},
+\emph{leftmost} or \emph{rightmost}, are where the text alone works: on testB the text-only model
+scores $0.298$ on them against $0.199$ on the rest. And testB has more of them, $54.0\%$ of its
+expressions against $40.4\%$ on testA. The person-only testA, in turn, plausibly favours an image model
+initialised on COCO, where person is the most frequent class.
+
+\textbf{How the modalities are joined matters, and most of the gain is the fusion operation.} The
+improved fusion beats the simple one by $4.75$ points on validation and by $4.51$ and $4.98$ on the
+test splits, so E3 is supported. The control run splits that gain: with the text encoder frozen in
+both, replacing late concatenation by cross-attention is worth $3.65$ points on validation ($4.05$
+and $3.56$ on test), and fine-tuning the encoder adds the remaining $1.11$ ($0.46$ and $1.42$).
+Three quarters of the improvement therefore comes from letting each position read the words it
+needs, not from the larger trainable text encoder.
+
+\textbf{Support and conflict.} Calling a pair resolved at IoU $0.5$, each pair falls in one case
+of Table~\ref{tab:interaction}, comparing the improved fusion with the two baselines.
+
+\begin{table}[H]
+\centering
+\caption{Support and conflict between the modalities, as a share of all pairs.}
+\label{tab:interaction}
+\small
+\begin{tabular}{p{3.3cm}p{6.4cm}rrr}
+\toprule
+\textbf{Case} & \textbf{Definition} & \textbf{Val} & \textbf{testA} & \textbf{testB} \\
+\midrule
+Support        & Neither baseline resolves it; the fusion does          & 47.4\% & 50.5\% & 40.2\% \\
+Agreement      & A baseline resolves it, and so does the fusion         & 15.0\% & 13.4\% & 18.7\% \\
+Image conflict & The image-only model resolves it; the fusion does not  &  1.5\% &  1.2\% &  2.3\% \\
+Text conflict  & Only the text-only model resolves it; the fusion does not & 0.5\% & 0.3\% &  0.9\% \\
+Unresolved     & Nobody resolves it                                     & 35.6\% & 34.5\% & 38.0\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{The modalities mostly support each other.} Between 40 and 51\% of pairs are resolved only
+by the fusion. Conflict, a baseline right where the fusion is wrong, is rare: at most $3.2\%$ of
+pairs on any split. Support is largest where language is most useful: on testA the fusion gains
+$41.9$ points over the image-only model on side-word expressions and $23.9$ on the rest; on testB,
+$38.4$ against $21.0$.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{images/interaction_cases_testB.jpg}
+    \caption{The three clearest support cases and the three clearest conflict cases on testB, by
+             margin, one pair per object. Ground truth in green, then each model's prediction.}
+    \label{fig:interaction}
+\end{figure}
+
+Figure~\ref{fig:interaction} shows what the two kinds look like. In the support cases, ``red
+bottle'', ``white pizza above the red pizza'' and ``black bag at the top of green one'', the
+image-only model segments a different object of the right kind and the text-only model a
+plausible region, while the fusion combines them at IoU $0.84$ to $0.95$. The conflict cases
+have three causes. \emph{The text describes something depicted in the image}: ``the object with
+many people in black'' is a television showing people, and both fusions segment a person.
+\emph{The expression is ambiguous or noisy}: ``toilet car in front behind number 3472''.
+\emph{The baseline is right by accident}: an image-only model that segments the most salient
+object is sometimes correct when the salient object happens to be the target, ``pot with spoon in
+it'' here. The conflict rate is therefore an upper bound on genuine modality conflict.
+
+\textbf{The simple fusion is not always worse.} On testA the conflict cases include pairs that the
+simple fusion resolves and the improved one does not, ``tennis racket girl'' at $0.79$ against
+$0.00$ among them. Cross-attention can attend to the wrong word, a failure late concatenation
+cannot make, since its sentence vector weighs every word alike.
+
+\textbf{Compute cost.} Parameter count is a poor guide here. The simple fusion has the fewest
+trainable parameters, 5.6M, yet costs more per epoch than the image-only model, because its frozen
+DistilBERT still runs a forward pass. At inference, fusion adds 1.6 to 2.8~ms per pair at batch
+size 1 over the image-only model's 10.0~ms; at batch size 8 the image-only model is the
+\emph{slowest} of the image models, 4.01~ms against 3.55 to 3.77, most likely because it keeps the
+five-branch ASPP head that the fusions replace with a single projection. Training is where the improved fusion
+costs: $39\%$ more seconds per epoch than the simple fusion, for $4.75$ points. The frozen-text
+control is the efficient point: $77\%$ of the improved model's gain over the simple fusion, at
+$78\%$ of its training cost and $9\%$ of its trainable parameters.
+
+\textbf{What does not follow.} One seed cannot show that a margin of one point is real, so the
+$1.11$ attributed to fine-tuning, and the order of the improved model and the control on testA,
+are indicative only. All fusion numbers are floors, since none had converged. And the image-only
+baseline is not the improved model with its text removed: it keeps the pretrained ASPP head, so E4
+compares against a stronger image model than a strict ablation would, which if anything
+understates the value of the text.
 
 \subsection{Error analysis}
 \label{subsec:results-5}
 % Required: Per error group: description; frequency or rate if possible; examples; hypothesized cause; improvement ideas.
 
+The improved fusion fails, at IoU below $0.5$, on $2{,}039$ of $5{,}657$ pairs on testA and
+$2{,}097$ of $5{,}095$ on testB. Each failure is assigned to one group by a rule on pixels, with no
+manual labelling: the prediction $P$ is compared with the target $T$, with the other instances of
+the target's category $D$, and with everything else, and the first matching rule names the group.
+
+\begin{table}[H]
+\centering
+\caption{Failure groups of the improved fusion, as a share of its failures; the image-only model for comparison.}
+\label{tab:errors}
+\small
+\begin{tabular}{lp{6.3cm}rrr}
+\toprule
+\textbf{Group} & \textbf{Rule} & \textbf{testA} & \textbf{testB} & \textbf{Image only, testA} \\
+\midrule
+Empty          & $|P|$ under 5\% of $|T|$                                   &  3.7\% &  4.8\% &  3.0\% \\
+Wrong instance & most of $P$ on $D$, and more on $D$ than on $T$             & 41.8\% & 32.5\% & 60.3\% \\
+Merged         & covers half of $T$, and a fifth of $P$ on $D$              & 21.3\% & 16.5\% & 20.5\% \\
+Partial        & 70\% of $P$ on $T$, yet under half of $T$ covered          &  9.8\% & 10.7\% &  1.8\% \\
+Spill          & covers half of $T$, spills onto other categories           & 11.0\% & 13.7\% &  1.1\% \\
+Off target     & none of the above                                          & 12.4\% & 21.8\% & 13.4\% \\
+\midrule
+\textbf{Failures}  &                                                        & 2{,}039 & 2{,}097 & 5{,}080 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{images/errors_testA.jpg}
+    \caption{Two failures per group on testA, by rule: the lowest IoU among targets at least the
+             median size. Target green, same-category instances orange, prediction outlined in blue.}
+    \label{fig:errors}
+\end{figure}
+
+\textbf{Wrong instance, 41.8\% on testA and 32.5\% on testB.} The model finds the right category and
+chooses the wrong member of it. It is still the largest group, but language has cut it sharply:
+the image-only model makes $3{,}064$ such errors on testA, the improved fusion $852$, a $72\%$
+reduction ($68\%$ on testB). The remainder concentrates on expressions that describe rather than
+locate: only $18.0\%$ of this group's testA expressions name a side, against $40.4\%$ of the
+split. \emph{Cause:} an attribute such as ``blond'', ``striped shirt'' or ``sunglasses'' covers
+few pixels, and at stride 16 a 320-pixel frame is a $20 \times 20$ grid, so the visual feature for
+it is diluted. \emph{Improvement:} higher-resolution features for the attention, and attention in
+both directions so that words are also refined by the image.
+
+\textbf{Merged, 21.3\% and 16.5\%.} The right object, joined to an adjacent instance of the same
+category. \emph{Cause:} boundaries between touching instances fall inside one $16 \times 16$ cell,
+and the mask is upsampled bilinearly from that grid. \emph{Improvement:} a decoder with skip
+connections from earlier, higher-resolution stages, or a boundary-weighted loss.
+
+\textbf{Off target, 12.4\% and 21.8\%.} The prediction lies mostly on background or another
+category. It nearly doubles on testB, whose categories are more varied and rarer in training.
+Part of it is label noise rather than model error: expressions such as ``any plate'' paired with a
+dining-table mask. \emph{Improvement:} category-balanced sampling, and filtering mismatched pairs.
+
+\textbf{Spill, 11.0\% and 13.7\%.} The target is covered but the mask runs into its surroundings.
+This group holds the most side-word expressions, $48.0\%$ on testA and $57.8\%$ on testB, which
+suggests that the model reads ``left'' as a region rather than as an object.
+\emph{Improvement:} the same boundary-aware decoder, which would tie the region the words select
+to an object's outline.
+
+\textbf{Partial, 9.8\% and 10.7\%.} The mask lies on the target but covers less than half of it.
+These targets are about twice the typical size, a median of $12.0\%$ of the frame on testA and
+$15.9\%$ on testB, against under $8\%$ for every other group. \emph{Cause:} the model segments the
+most distinctive part of a large object, a torso rather than the whole person.
+\emph{Improvement:} training at a larger input than 320 pixels.
+
+\textbf{Empty, 3.7\% and 4.8\%.} Next to nothing predicted, typically for long, compositional
+expressions such as ``the skinny one getting the evil eyes from miss piggy''. \emph{Improvement:} a
+stronger text encoder; expressions this long are rare in training, where the median is three tokens.
+
+\textbf{Some failures are the data's, not the model's.} Three kinds recur among the examples: an
+expression that names a different object from its mask (``any plate'', ``bowl of brocolli'' with a
+dining table); \emph{left} and \emph{right} from a viewpoint other than the camera's; and COCO frames
+stored rotated by 90 degrees, with masks that match the stored pixels. None is corrected, so the
+reported numbers include them.
 
 \subsection{Ablation study}
 \label{subsec:results-6}
 % Required: Mandatory for Assignments 2 and 3; recommended for Assignment 1 when comparing representations or regularizers.
 % Also required: Sections 29.2 and 30: at least one ablation that removes or changes a modality or a fusion component is mandatory.
 
+Two ablations, one removing a modality and one changing the fusion, each with a hypothesis and
+criterion fixed in the experiment plan before the runs.
+
+\textbf{E4, removing the text.} \emph{Hypothesis:} language is necessary to select the referred
+instance, not a regulariser. \emph{Criterion:} removing it lowers mIoU on validation, testA and
+testB; a larger drop with more same-category instances is further evidence. \emph{Result:} the
+drop is $31.6$, $31.2$ and $30.4$ points, so the hypothesis is supported. The drop is also smaller
+with two instances than with more on every split, $29.5$ against $32.0$ to $33.2$ on validation,
+$28.3$ against $30.0$ to $36.9$ on testA and $28.2$ against $31.0$ to $33.7$ on testB, though it does
+not keep growing beyond three.
+
+\begin{table}[H]
+\centering
+\caption{E4: mIoU drop when the text is removed, in percentage points, by same-category instances in the frame.}
+\label{tab:ablation-e4}
+\small
+\begin{tabular}{lrrrrr}
+\toprule
+\textbf{Split} & \textbf{2} & \textbf{3} & \textbf{4} & \textbf{5} & \textbf{6+} \\
+\midrule
+Val   & 29.5 & 33.0 & 33.2 & 32.0 & 32.5 \\
+testA & 28.3 & 31.7 & 30.0 & 36.9 & 32.2 \\
+testB & 28.2 & 31.9 & 33.7 & 33.1 & 31.0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{E5, changing the fusion operation.} \emph{Hypothesis:} token-level interaction, not
+fine-tuning the text encoder, is responsible for the improvement. \emph{Changed factor:}
+cross-attention in place of late concatenation, the text encoder frozen in both.
+\emph{Criterion:} the control beats the simple fusion on validation, with no regression above one
+point on either test split. \emph{Result:} $+3.65$ points on validation, $+4.05$ on testA and
+$+3.56$ on testB, so the hypothesis is supported. Since both use the same concatenation, projection
+and head, and differ only in whether a position receives one sentence vector or its own attended
+one, the gain is attributable to the attention itself. Fine-tuning the encoder on top of it adds
+$1.11$ points on validation, within the range one seed cannot resolve.
 
 \subsection{Limitations and conclusion}
 \label{subsec:results-7}
 % Required: Data, method and experimental limits; generalization; future work; short answer to the research question.
+
+Six limits bound these results. \textbf{One seed per configuration}, so no margin is accompanied
+by a spread, and the one-point margins, fine-tuning against the frozen control above all, are
+indicative. \textbf{Ten epochs did not converge the fusion models}, whose best epoch was the last,
+so their numbers are floors and the margins between them may change with training. \textbf{E4 is
+not a strict ablation}: the image-only baseline keeps the pretrained ASPP head, which favours the
+image side. \textbf{The labels carry noise}, including expressions that name another object,
+viewpoint-relative sides and rotated frames, none of it corrected. \textbf{The input is 320
+pixels at stride 16}, a ceiling on boundary quality that the merged, spill and partial groups
+reflect, and precision at IoU $0.9$ is only $0.056$. \textbf{And the results are specific to one
+backend}: MPS has no deterministic kernel for the interpolation the vision branch uses, and has no
+peak-memory counter.
+
+The research question was how much of the task each modality determines by itself, and whether
+the way the two are joined changes the answer. Each alone reaches about $0.2$ mIoU, the image
+because it cannot choose among same-category instances and the text because it cannot place a
+mask; together they reach $0.50$ to $0.55$. The way they are joined does change the answer:
+holding both encoders fixed, letting each visual position attend over the words adds $3.65$
+points over a pooled sentence vector, and support is largest exactly where the words carry
+position. \textbf{Most of what language contributes is the choice of instance, and cross-attention
+makes that choice better by letting a region read the words about it.}
+
+The improved fusion is carried forward at $0.5663$ mIoU on testA and $0.5308$ on testB. The
+frozen-text control is within one point of it at $78\%$ of the training cost.
+
+Three directions follow from the error analysis, in order. Higher-resolution features for the
+attention and the decoder, since the largest remaining groups, wrong instance and merged, both
+turn on detail a $20 \times 20$ grid cannot hold. Longer training and more seeds, since the
+fusion curves were still rising and one seed cannot resolve the fine-tuning question. And a
+cleaned evaluation subset, to separate the model's errors from the data's.
