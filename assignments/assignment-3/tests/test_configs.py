@@ -39,6 +39,16 @@ def test_every_model_config_names_a_registered_model() -> None:
         assert load_config(resolve_path(f"configs/{name}.yaml"))["model"]["name"] in registered
 
 
+def test_the_fusion_control_differs_from_simple_fusion_in_the_fusion_alone() -> None:
+    """E5 attributes its difference to cross-attention, so the text encoder must match too."""
+    simple = load_config(resolve_path("configs/simple-fusion.yaml"))
+    control = load_config(resolve_path("configs/improved-fusion.yaml"), {"model.args.frozen_text": "true"})
+    assert control["train"] == simple["train"]
+    arguments = dict(control["model"]["args"])
+    arguments.pop("heads")   # belongs to the cross-attention itself
+    assert {**arguments, "fusion": "late-concat"} == simple["model"]["args"]
+
+
 def test_the_two_fusion_arms_differ_only_in_the_fusion() -> None:
     """The ablation isolates the fusion, so nothing else may drift between them."""
     simple = load_config(resolve_path("configs/simple-fusion.yaml"))["model"]["args"]

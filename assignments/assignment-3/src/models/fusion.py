@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import Sequence
 
 import torch
@@ -32,15 +33,53 @@ class LateConcatFusion(nn.Module):
         return self.project(torch.cat([vision, spread.to(vision.dtype)], dim=1))
 
 
-class CrossAttentionFusion(nn.Module):
-    """Each visual position attends over the tokens, so a word can address a region."""
+def position_encoding(channels: int, height: int, width: int) -> Tensor:
+    """Fixed 2D sinusoids (1, H*W, C): half the channels encode the row, half the column."""
+    if channels % 4:
+        raise ValueError(f"the 2D encoding needs a width divisible by 4, got {channels}")
+    quarter = channels // 4
+    frequency = torch.exp(-math.log(10000.0) * torch.arange(quarter) / quarter)
+    rows = torch.arange(height).unsqueeze(1) * frequency
+    columns = torch.arange(width).unsqueeze(1) * frequency
+    rows = torch.cat([rows.sin(), rows.cos()], dim=1)[:, None].expand(-1, width, -1)
+    columns = torch.cat([columns.sin(), columns.cos()], dim=1)[None].expand(height, -1, -1)
+    return torch.cat([rows, columns], dim=2).reshape(1, height * width, channels)
 
-    def __init__(self, vision_width: int, text_width: int, heads: int = 8) -> None:
+
+class CrossAttentionFusion(nn.Module):
+    """Each visual position attends over the tokens, so a word can address a region.
+
+    Late concatenation hands every position the same sentence vector; here each position weighs
+    the words itself and receives its own. What follows is identical in both: the language vector
+    is concatenated onto the visual feature and projected, so comparing the two varies only how
+    the language reaches a position. The queries carry a position encoding because nearly half the
+    expressions name a side, and a query that does not know where it is cannot weigh such a word.
+    """
+
+    def __init__(self, vision_width: int, text_width: int, width: int = 256, heads: int = 8) -> None:
         super().__init__()
-        raise NotImplementedError("#104 implements the improved fusion model")
+        self.out_channels = width
+        self.query = nn.Conv2d(vision_width, width, 1)
+        self.query_norm = nn.LayerNorm(width)
+        # Keys and values are the raw token states; the attention projects them to its own width.
+        self.attend = nn.MultiheadAttention(width, heads, kdim=text_width, vdim=text_width, batch_first=True)
+        self.attended_norm = nn.LayerNorm(width)
+        self.project = nn.Sequential(
+            nn.Conv2d(vision_width + width, width, 1, bias=False),
+            nn.BatchNorm2d(width),
+            nn.ReLU(inplace=True),
+        )
 
     def forward(self, vision: Tensor, text: Tensor, attention: Tensor) -> Tensor:
-        raise NotImplementedError("#104 implements the improved fusion model")
+        height, width = vision.shape[-2:]
+        queries = self.query_norm(self.query(vision).flatten(2).transpose(1, 2))
+        queries = queries + position_encoding(queries.shape[-1], height, width).to(queries)
+        # A row with no real token would mask every key and turn its softmax into NaN.
+        ignored = ~attention.bool()
+        ignored = ignored & ~ignored.all(dim=1, keepdim=True)
+        attended, _ = self.attend(queries, text, text, key_padding_mask=ignored, need_weights=False)
+        attended = self.attended_norm(attended).transpose(1, 2).unflatten(2, (height, width))
+        return self.project(torch.cat([vision, attended], dim=1))
 
 
 class FusionSegmenter(nn.Module):
@@ -130,5 +169,25 @@ def build_simple_fusion(
 
 
 @register("improved-fusion")
-def build_improved_fusion(**kwargs) -> nn.Module:
-    raise NotImplementedError("#104 implements the improved fusion model")
+def build_improved_fusion(
+    modalities: Sequence[str] = ("image", "text"),
+    fusion: str = "cross-attention",
+    backbone: str = "mobilenet_v3_large",
+    encoder: str = "distilbert-base-uncased",
+    frozen_text: bool = False,
+    heads: int = 8,
+    width: int = 256,
+    pretrained: bool = True,
+    branch_heads: bool = True,
+) -> nn.Module:
+    """Cross-attention over a fine-tuned text encoder: model 4 of the proposal.
+
+    With `frozen_text` it is the E5 control, which differs from the simple fusion in the fusion
+    operation alone.
+    """
+    check_arguments(modalities, fusion, "cross-attention")
+    vision = VisionEncoder(backbone=backbone, pretrained=pretrained)
+    text = TextEncoder(name=encoder, frozen=frozen_text)
+    cross = CrossAttentionFusion(VisionEncoder.out_channels, text.hidden_size, width, heads)
+    branch_widths = (VisionEncoder.out_channels, text.hidden_size) if branch_heads else None
+    return FusionSegmenter(vision, text, cross, width, branch_widths)

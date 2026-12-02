@@ -1,0 +1,155 @@
+{
+  "run_id": "image-only-seed0-20261202-034818",
+  "split": "val",
+  "threshold": 0.5,
+  "pairs": 10834,
+  "failures": 9684,
+  "groups": {
+    "empty": {
+      "failures": 565,
+      "share_of_failures": 0.058343659644774885,
+      "share_of_pairs": 0.05215063688388407,
+      "median_target_area": 0.084033203125,
+      "median_distractors": 9,
+      "names_a_side": 0.5150442477876106
+    },
+    "wrong instance": {
+      "failures": 5339,
+      "share_of_failures": 0.5513217678645188,
+      "share_of_pairs": 0.4928004430496585,
+      "median_target_area": 0.0690625,
+      "median_distractors": 4,
+      "names_a_side": 0.4935381157520135
+    },
+    "merged": {
+      "failures": 1798,
+      "share_of_failures": 0.18566707971912433,
+      "share_of_pairs": 0.16595901790659037,
+      "median_target_area": 0.0870947265625,
+      "median_distractors": 2.0,
+      "names_a_side": 0.503337041156841
+    },
+    "partial": {
+      "failures": 204,
+      "share_of_failures": 0.021065675340768277,
+      "share_of_pairs": 0.018829610485508585,
+      "median_target_area": 0.218212890625,
+      "median_distractors": 3.0,
+      "names_a_side": 0.3431372549019608
+    },
+    "spill": {
+      "failures": 214,
+      "share_of_failures": 0.022098306484923586,
+      "share_of_pairs": 0.01975263060734724,
+      "median_target_area": 0.070390625,
+      "median_distractors": 2.0,
+      "names_a_side": 0.3925233644859813
+    },
+    "off target": {
+      "failures": 1564,
+      "share_of_failures": 0.16150351094589013,
+      "share_of_pairs": 0.1443603470555658,
+      "median_target_area": 0.074150390625,
+      "median_distractors": 2.0,
+      "names_a_side": 0.47634271099744246
+    }
+  },
+  "examples": [
+    {
+      "group": "empty",
+      "ref_id": 5750,
+      "sentence": "zebra on left",
+      "category": "zebra",
+      "distractors": 2,
+      "iou": 0.0
+    },
+    {
+      "group": "empty",
+      "ref_id": 5749,
+      "sentence": "click the right side",
+      "category": "zebra",
+      "distractors": 2,
+      "iou": 0.0
+    },
+    {
+      "group": "wrong instance",
+      "ref_id": 4584,
+      "sentence": "pizza in front",
+      "category": "pizza",
+      "distractors": 2,
+      "iou": 0.0
+    },
+    {
+      "group": "wrong instance",
+      "ref_id": 44338,
+      "sentence": "guy blowing out candles",
+      "category": "person",
+      "distractors": 6,
+      "iou": 0.0
+    },
+    {
+      "group": "merged",
+      "ref_id": 42515,
+      "sentence": "bus on left",
+      "category": "bus",
+      "distractors": 2,
+      "iou": 0.18502115401926367
+    },
+    {
+      "group": "merged",
+      "ref_id": 28579,
+      "sentence": "book laying on keyboard",
+      "category": "book",
+      "distractors": 2,
+      "iou": 0.22314811259168235
+    },
+    {
+      "group": "partial",
+      "ref_id": 49873,
+      "sentence": "soup",
+      "category": "dining table",
+      "distractors": 2,
+      "iou": 0.054457259890050666
+    },
+    {
+      "group": "partial",
+      "ref_id": 40756,
+      "sentence": "purple microwave sorry",
+      "category": "microwave",
+      "distractors": 2,
+      "iou": 0.055710306406685235
+    },
+    {
+      "group": "spill",
+      "ref_id": 32968,
+      "sentence": "scissors",
+      "category": "scissors",
+      "distractors": 5,
+      "iou": 0.13055069683462167
+    },
+    {
+      "group": "spill",
+      "ref_id": 8801,
+      "sentence": "train closest to the bottom",
+      "category": "train",
+      "distractors": 2,
+      "iou": 0.2194394999379062
+    },
+    {
+      "group": "off target",
+      "ref_id": 6437,
+      "sentence": "serving surface",
+      "category": "dining table",
+      "distractors": 2,
+      "iou": 0.0
+    },
+    {
+      "group": "off target",
+      "ref_id": 48386,
+      "sentence": "front pizza",
+      "category": "pizza",
+      "distractors": 2,
+      "iou": 0.0
+    }
+  ]
+}

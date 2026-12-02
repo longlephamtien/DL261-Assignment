@@ -468,6 +468,8 @@ def build_dataloaders(config: dict) -> dict[str, DataLoader]:
         loaders[split] = DataLoader(
             dataset, batch_size=loader["batch_size"], shuffle=training,
             num_workers=loader["num_workers"], collate_fn=collate, drop_last=training,
+            # Restarting the workers costs about 29 s a pass, so nearly a minute an epoch.
+            persistent_workers=loader["num_workers"] > 0,
         )
     return loaders
 

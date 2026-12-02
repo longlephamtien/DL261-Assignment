@@ -12,9 +12,9 @@ resources:
   - label: Checkpoints
     href: https://huggingface.co/longlephamtien/DL261-Assignment/tree/main/assignment-3/runs
   - label: Report
-    href: null
+    href: https://github.com/longlephamtien/DL261-Assignment/blob/main/assignments/assignment-3/report/report.pdf
   - label: Slides
-    href: null
+    href: https://github.com/longlephamtien/DL261-Assignment/blob/main/assignments/assignment-3/presentation/presentation.pdf
   - label: Experiment plan
     href: https://github.com/longlephamtien/DL261-Assignment/blob/main/assignments/assignment-3/EXPERIMENTS.md
   - label: YouTube video
@@ -34,8 +34,80 @@ references:
     href: https://arxiv.org/abs/1910.01108
 aiDisclosure:
   noAiUsed: false
-  summary: null
-  entries: []
+  summary: "Claude, through Claude Code, was used in the final milestone to audit the Milestone 2 implementation and the experiment plan, to implement the improved fusion and the experiment queue, to write the evaluation and analyses, to check the experimental conclusions against the pre-registered criteria, and to draft the report, the slides and this page."
+  entries:
+    - tool: Claude Opus 5.5, in Claude Code
+      usedBy: Lê Phạm Tiến Long
+      task: "Auditing the Milestone 2 implementation and the experiment plan before the final runs"
+      promptSummary: "Asked what Milestone 3 still required, and to check the existing code and experiment plan against it."
+      promptLog: null
+      aiContribution: "Found four problems: the simple and improved configurations differed in two factors, the fusion and whether the text encoder is frozen, so the planned ablation could not attribute a gain; the draft text-only baseline predicted an empty mask, later traced to its learning rate; the proposal defines mIoU over foreground and background while the code scores the foreground only; and the compute estimate omitted validation and loading, which put the planned matrix at about 38 hours."
+      studentVerification: "Checked each finding against the configuration files, the metric code and the draft runs' histories, then decided the budget of one seed and 10 epochs and the added control run."
+      affectedSections:
+        - EXPERIMENTS.md
+        - configs/
+        - src/metrics.py
+        - Experimental design
+        - Training behaviour
+      responsibleMember: Lê Phạm Tiến Long
+      sourcesUsed: "The assignment handbook, sections 7.6, 29 and 30; PROPOSAL.md; the draft runs' history files"
+    - tool: Claude Opus 5.5, in Claude Code
+      usedBy: Lê Phạm Tiến Long
+      task: "Implementing the improved fusion, fixing the training issues, and preparing the experiment queue"
+      promptSummary: "Asked to fix the code on a new branch, at 10 epochs with fewer seeds, following the Assignment 2 run script."
+      promptLog: null
+      aiContribution: "Implemented the cross-attention fusion with its position encoding; measured that the text encoder collapses at 3e-4 and gave it its own rate of 2e-5; kept the loader's workers alive between epochs; added the frozen-text control; rewrote the experiment plan and the run script."
+      studentVerification: "Ran the test suite and a short training of every configuration with a checkpoint reload before the main runs, then ran the queue and its results."
+      affectedSections:
+        - src/models/fusion.py
+        - src/train.py
+        - src/data.py
+        - scripts/experiments.sh
+        - Methodology
+      responsibleMember: Lê Phạm Tiến Long
+      sourcesUsed: "The assignment handbook, sections 29 and 30; PROPOSAL.md; the Assignment 2 run script"
+    - tool: Claude Opus 5.5, in Claude Code
+      usedBy: Lê Phạm Tiến Long
+      task: "Writing the evaluation, the comparison figures, and the support-and-conflict and error analyses"
+      promptSummary: "Asked to implement the evaluation on the test splits, the figures, the support and conflict cases, and the error analysis."
+      promptLog: null
+      aiContribution: "Wrote src/evaluate.py, src/figures.py, src/interaction.py and src/errors.py, selecting every example and every error group by a stated rule; revised the example rule and the empty group after the overlays showed unrepresentative cases."
+      studentVerification: "Re-scoring every checkpoint on validation reproduced the training-time mIoU to within 4e-8; the grouping rules are covered by tests on hand-made counts; every overlay was inspected before use."
+      affectedSections:
+        - src/evaluate.py
+        - src/figures.py
+        - src/interaction.py
+        - src/errors.py
+        - Results
+        - Error analysis
+      responsibleMember: Lê Phạm Tiến Long
+      sourcesUsed: "The run directories and evaluation reports under results/; the assignment handbook, section 30"
+    - tool: Claude Opus 5.5, in Claude Code
+      usedBy: Lê Phạm Tiến Long
+      task: "Checking the experimental conclusions against the pre-registered criteria"
+      promptSummary: "Asked whether the results support each hypothesis of the experiment plan, and whether each claim in the drafts holds."
+      promptLog: null
+      aiContribution: "Applied each criterion to validation, testA and testB; noted that the improved model's gain could not be attributed without the control run, and that one seed leaves margins under one point unresolved; re-checked the drafts against the result files and corrected two claims: a share given as 87% that is 77%, and a ranking said to hold on every split that does not hold on testB."
+      studentVerification: "[to be completed by the responsible member after checking the verdicts against results/figures/all/verdicts.json]"
+      affectedSections:
+        - results/figures/all/verdicts.json
+        - Comparison and discussion
+        - Ablation study
+      responsibleMember: Lê Phạm Tiến Long
+      sourcesUsed: "EXPERIMENTS.md; the evaluation reports under results/evaluation/"
+    - tool: Claude Opus 5.5, in Claude Code
+      usedBy: Lê Phạm Tiến Long
+      task: "Drafting the report, the slides and the assignment page"
+      promptSummary: "Asked to write the full report, the slides and the assignment page, following the Assignment 2 conventions."
+      promptLog: null
+      aiContribution: "Drafted every section of the report, the slides and the page from the committed results, and added the multimodal pipeline diagram."
+      studentVerification: "[to be completed by the responsible member after reading the final text]"
+      affectedSections:
+        - report/
+        - presentation/
+        - Assignment page
+      responsibleMember: Lê Phạm Tiến Long
+      sourcesUsed: "results/figures/, results/evaluation/, results/eda/"
 ---
 
 ## Problem statement
@@ -148,51 +220,250 @@ Partition sizes and the person share that separates testA from testB.
 
 ## Methodology
 
+:::figure{label="fig:a3-pipeline"}
+![A flow diagram in two rows. The top row runs from raw paired data through preprocessing and the data loader, which splits into an image encoder and a text encoder whose outputs meet in a fusion block. The bottom row runs back from the loss through optimization and prediction to evaluation and reporting](/DL261-Assignment/assignments/assignment-3/pipeline.svg)
+
+The pipeline, in the multimodal form of section 31.
+:::
+
 The image encoder is the COCO-pretrained MobileNetV3-Large trunk of DeepLabV3, giving a $960$-channel
-map at stride $16$. The text encoder is `distilbert-base-uncased`, fed by its own tokenizer. Image
-and expression are paired through the referred object's `ann_id`.
+map at stride $16$, a $20 \times 20$ grid for a $320$-pixel input. The text encoder is
+`distilbert-base-uncased`, fed by its own tokenizer, returning one state per token. Image and
+expression are paired through the referred object's `ann_id`.
 
 - **Image only:** DeepLabV3 re-headed for one foreground class.
 - **Text only:** a fine-tuned DistilBERT, mean-pooled, predicts a $32 \times 32$ mask that is
   upsampled to the input.
 - **Simple fusion:** the pooled vector of a frozen DistilBERT is broadcast over the visual map,
-  concatenated, and decoded by a mask head.
+  concatenated with it, projected and decoded by a mask head. Late fusion.
+- **Improved fusion:** each visual position, carrying a 2D position encoding, attends over the
+  token states with 8 heads and receives its own language vector, which is concatenated and
+  projected exactly as in the simple fusion. The text encoder is fine-tuned. Intermediate fusion.
+- **Control:** the improved fusion with the text encoder frozen, so that it differs from the
+  simple fusion in the fusion operation alone.
 
-All models use cross-entropy plus Dice. The simple fusion also gives each modality its own head and
+All models use cross-entropy plus Dice. Each fusion model also gives each modality its own head and
 loss (section 29.2):
 $\mathcal{L} = \mathcal{L}_\text{fused} + 0.5\,(\mathcal{L}_\text{image} + \mathcal{L}_\text{text})$.
 No pair lacks a modality, so missing-modality handling does not apply.
 
 ## Experimental setup
 
-The protocol is fixed in `configs/base.yaml`. Each epoch draws one expression per object. Training
-uses batch size $8$, AdamW at $3 \times 10^{-4}$, and a cosine schedule. A horizontal flip also swaps
-left and right in the text. Checkpoints are selected by validation mIoU. mIoU and Dice are averaged
-per pair.
+The protocol is fixed in `configs/base.yaml`. Each epoch draws one expression per object; evaluation
+uses every expression. Training uses batch size $8$, AdamW at $3 \times 10^{-4}$ with
+$2 \times 10^{-5}$ for a fine-tuned text encoder, a cosine schedule over $10$ epochs, and early
+stopping after $5$ epochs without improvement. A horizontal flip also swaps left and right in the
+text. Checkpoints are selected by validation mIoU; testA and testB are read once, afterwards.
+mIoU, Dice and precision at IoU $0.5$ are computed per pair on the foreground.
+
+Every configuration runs at seed 0. The plan had three seeds and 20 epochs for the fusion models,
+but measured on the real pass that matrix takes $37.6$ hours, so the budget was cut before any main
+run. Each experiment's hypothesis, changed factor and criterion are fixed in the
+[experiment plan](https://github.com/longlephamtien/DL261-Assignment/blob/main/assignments/assignment-3/EXPERIMENTS.md).
 
 ## Results
 
-:::table{label="tab:a3-draft"}
-| Model | Trainable | Train s | Val mIoU | Val Dice | P@0.5 |
-| :--- | ---: | ---: | ---: | ---: | ---: |
-| Text only | 67,937,792 | 413.9 | 0.0000 | 0.0000 | 0.0000 |
-| Image only | 11,020,594 | 807.5 | 0.2175 | 0.3182 | 0.0828 |
-| **Simple fusion** | 5,582,516 | 836.9 | **0.3608** | **0.4683** | **0.3476** |
+Five runs, $10.5$ hours of training on an Apple M4 Pro with the MPS backend, PyTorch 2.14.0 and
+transformers 5.23.0.
 
-Validation results after one epoch at seed 0.
+:::table{label="tab:a3-results"}
+| Configuration | Trainable | s/epoch | ms/pair | Val mIoU | testA mIoU | testB mIoU |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Image only | 11,020,594 | 747 | 10.0 | 0.2364 | 0.2548 | 0.2273 |
+| Text only | 67,937,792 | 352 | 3.3 | 0.2147 | 0.1981 | 0.2524 |
+| Simple fusion | 5,582,516 | 781 | 11.6 | 0.5044 | 0.5212 | 0.4810 |
+| *cross-attention, frozen text* | 6,223,796 | 849 | 12.8 | 0.5408 | 0.5617 | 0.5166 |
+| **Improved fusion** | 72,586,676 | 1,086 | 12.7 | **0.5519** | **0.5663** | **0.5308** |
+
+Seed 0. Inference is per pair at batch size 1, without autograd. Dice ranks the five configurations as mIoU does on every split; precision at IoU 0.5 does too, except that on testB it puts image only above text only.
 :::
 
-Simple fusion beats image only by $14.3$ points of mIoU, and P@0.5 rises from $8.3\%$ to $34.8\%$.
-The expression is what lets the model choose among same-category instances.
+Re-scoring every checkpoint on validation reproduces the mIoU recorded during training to within
+$4 \times 10^{-8}$, so the scored checkpoint is the selected one. With one seed there is no spread,
+and no margin under one point is read as a difference.
 
-Text only predicts an empty mask. Without pixels it learns only a spatial prior, which never puts a
-pixel above one half when the median target covers $8.3\%$ of the frame.
+:::figure{label="fig:a3-curves"}
+![Two panels sharing an epoch axis, mean IoU on the left and precision at IoU 0.5 on the right, one line per configuration, solid for validation and dashed for training; the three fusion models rise steadily to epoch 10 while the two baselines stay flat near 0.2](/DL261-Assignment/assignments/assignment-3/learning_curves.svg)
 
-These numbers come from one epoch and one seed, so they show direction, not size. The simple fusion
-has $5.58$M trainable parameters, not the proposal's $4.0$M, because of its per-modality heads.
+Learning curves, seed 0. The loss is not plotted, because a fusion model's objective adds its branch losses.
+:::
+
+**The fusion numbers are floors.** All three fusion models reached their best validation mIoU at
+the last epoch and were still rising, the improved fusion from $0.539$ to $0.552$ over epochs 8 to
+10. **The image-only model is at a ceiling instead**: nearly flat from $0.216$ to $0.236$, with a
+train-to-validation gap of $0.015$. Without the expression, nothing in the input says which of
+$4.90$ same-category instances is meant. The text-only model peaked at epoch 4. In the draft it
+predicted an empty mask, which turned out to be the learning rate rather than the modality: at
+$3 \times 10^{-4}$ the pretrained encoder collapses, at $2 \times 10^{-5}$ it learns.
 
 ## Comparison and discussion
 
+:::table{label="tab:a3-verdicts"}
+| | Comparison | Val | testA | testB | Verdict |
+| :--- | :--- | ---: | ---: | ---: | :--- |
+| E2 | Simple fusion − best baseline | +26.8 | +26.6 | +22.9 | supported |
+| E3 | Improved − simple fusion | +4.75 | +4.51 | +4.98 | supported |
+| E4 | Improved − image only, text removed | +31.6 | +31.2 | +30.4 | supported |
+| E5 | Frozen-text cross-attention − simple fusion | +3.65 | +4.05 | +3.56 | supported |
+| | Improved − frozen-text cross-attention | +1.11 | +0.46 | +1.42 | measured |
+| E6 | Improved above both baselines on testA and testB | | | | supported |
+
+The criteria of the experiment plan applied, margins in mIoU percentage points.
+:::
+
+**Neither modality is enough, and together they are worth more than twice either.** The two
+baselines land close together, $0.236$ and $0.215$, but for opposite reasons, which
+:ref[fig:a3-distractors-test] separates.
+
+:::figure{label="fig:a3-distractors-test"}
+![Line chart of mean IoU against the number of same-category instances in the frame on testB, one line per configuration; the image-only line falls steeply as instances increase, the text-only line stays flat, and the three fusion lines sit well above both](/DL261-Assignment/assignments/assignment-3/distractors_testB.svg)
+
+mIoU by same-category instances in the frame, testB.
+:::
+
+The image-only model degrades with crowding, from $0.294$ with two instances to $0.171$ with six or
+more on validation; the text-only model is flat, $0.227$ to $0.194$, because it never sees how many
+there are. The image knows *what* and cannot say *which*; the text says *which* and cannot say
+*where* in pixels. The two even swap places between the test splits. The text-only model is better
+on testB, where $54.0\%$ of expressions name a side against $40.4\%$ on testA, and it scores $0.298$
+on those against $0.199$ on the rest.
+
+**How the modalities are joined matters, and most of the gain is the fusion operation.** The
+control run splits the improved model's $4.75$-point margin: with the text encoder frozen in both,
+replacing late concatenation by cross-attention is worth $3.65$, and fine-tuning the encoder adds
+the remaining $1.11$. Three quarters of the improvement comes from letting each position read the
+words it needs.
+
+**Support and conflict.** Calling a pair resolved at IoU $0.5$, each pair falls in one case.
+
+:::table{label="tab:a3-interaction"}
+| Case | Definition | Val | testA | testB |
+| :--- | :--- | ---: | ---: | ---: |
+| Support | neither baseline resolves it, the fusion does | 47.4% | 50.5% | 40.2% |
+| Agreement | a baseline resolves it, and so does the fusion | 15.0% | 13.4% | 18.7% |
+| Image conflict | the image-only model resolves it, the fusion does not | 1.5% | 1.2% | 2.3% |
+| Text conflict | only the text-only model resolves it, the fusion does not | 0.5% | 0.3% | 0.9% |
+| Unresolved | nobody resolves it | 35.6% | 34.5% | 38.0% |
+
+The improved fusion against the two baselines, as a share of all pairs.
+:::
+
+The modalities mostly support each other, and most where the words carry position: on testA the
+fusion gains $41.9$ points over the image-only model on side-word expressions and $23.9$ on the
+rest. Conflict is rare, at most $3.2\%$ of pairs, and an upper bound, since some image-only wins are
+the salient object happening to be the target.
+
+:::figure{label="fig:a3-interaction"}
+![A grid of six rows and five columns. Each row is one testB pair: the photograph with the ground truth in green, then the predictions of the image-only, text-only, improved and simple models in blue with their IoU. The first three rows are support cases where only the fusions find the object; the last three are conflicts where the image-only model is right and the fusions segment something else](/DL261-Assignment/assignments/assignment-3/interaction_cases_testB.jpg)
+
+The three clearest support and conflict cases on testB, chosen by margin.
+:::
+
+The conflicts have three causes: text describing something depicted, as with "the object with many
+people in black", a television showing people, where both fusions segment a person; ambiguous or
+noisy expressions; and baselines that are right by accident.
+
+**Compute cost.** Parameter count is a poor guide. The simple fusion has the fewest trainable
+parameters, 5.6M, yet costs more per epoch than the image-only model, because its frozen DistilBERT
+still runs forward. Fusion adds 1.6 to 2.8 ms per pair. The improved fusion costs $39\%$ more
+seconds per epoch than the simple fusion for $4.75$ points, and the frozen-text control gets $77\%$
+of that gain at $78\%$ of the training cost and $9\%$ of the trainable parameters.
+
+## Qualitative results
+
+Examples are chosen by rule: the highest IoU, the highest IoU of at least $0.5$ among the most
+crowded pairs, and the most crowded pair with IoU below $0.1$ on a target of at least median size.
+
+:::figure{label="fig:a3-examples-results"}
+![A crowd of people with the bottom-right person segmented almost exactly, shown as image, ground truth, prediction and an error overlay](/DL261-Assignment/assignments/assignment-3/example_correct.jpg)
+![A group of men with the leftmost one segmented almost exactly, in the same four-panel layout](/DL261-Assignment/assignments/assignment-3/example_difficult.jpg)
+![A group of people where the expression asks for the person wearing sunglasses and the prediction covers a different person](/DL261-Assignment/assignments/assignment-3/example_failure.jpg)
+
+The improved fusion on testA: "bottom right corner person" at IoU $0.969$, "leftmost guy" at $0.942$, and "the person wearing sunglasses" at $0.071$.
+:::
+
+Expressions that name a position resolve crowds of 13 and 14 people. The failure names an attribute
+covering a few pixels of the target, and the model segments a person, but the wrong one.
+
 ## Error analysis
 
+The improved fusion fails, at IoU below $0.5$, on $2{,}039$ of $5{,}657$ testA pairs and $2{,}097$ of
+$5{,}095$ testB pairs. Each failure is assigned to one group by a rule on pixels, comparing the
+prediction with the target, with the other instances of its category, and with everything else.
+
+:::table{label="tab:a3-errors"}
+| Group | Rule | testA | testB | Image only, testA |
+| :--- | :--- | ---: | ---: | ---: |
+| Wrong instance | most of the prediction on another same-category object | 41.8% | 32.5% | 60.3% |
+| Merged | covers the target, a fifth of the prediction on its neighbours | 21.3% | 16.5% | 20.5% |
+| Off target | mostly background or another category | 12.4% | 21.8% | 13.4% |
+| Spill | covers the target, runs into other categories | 11.0% | 13.7% | 1.1% |
+| Partial | 70% of the prediction on the target, under half of it covered | 9.8% | 10.7% | 1.8% |
+| Empty | prediction under 5% of the target's size | 3.7% | 4.8% | 3.0% |
+
+Share of each model's own failures.
+:::
+
+:::figure{label="fig:a3-errors"}
+![A grid of twelve photographs, two per error group, each with the target in green, other instances of its category in orange and the prediction outlined in blue](/DL261-Assignment/assignments/assignment-3/errors_testA.jpg)
+
+Two failures per group on testA: the lowest IoU among targets of at least median size.
+:::
+
+**Wrong instance, 41.8% on testA.** The right category, the wrong member of it. Language cuts this
+group from $3{,}064$ errors for the image-only model to $852$, a $72\%$ reduction, yet it remains the
+largest. It concentrates on expressions that describe rather than locate: $18.0\%$ name a side,
+against $40.4\%$ of the split. Attributes such as "blond" or "striped shirt" cover a few pixels, and
+the visual grid is $20 \times 20$. Higher-resolution features for the attention would address it.
+
+**Merged, 21.3%.** The right object joined to a touching instance, whose boundary falls inside one
+grid cell and is upsampled bilinearly. A decoder with skip connections would address it.
+
+**Off target, 12.4%, rising to 21.8% on testB**, whose categories are more varied and rarer. Part of
+it is the data's: expressions such as "any plate" paired with a dining-table mask.
+
+**Spill, 11.0%.** The target is covered but the mask runs into its surroundings. It has the most
+side-word expressions of any group, $48$ to $58\%$, as if "left" were read as a region.
+
+**Partial, 9.8%.** Targets twice the usual size, a median of $12$ to $16\%$ of the frame: the model
+segments the most distinctive part of a large object. A larger input would address it.
+
+**Empty, 3.7%.** Next to nothing predicted, typically for long compositional expressions.
+
+Some failures are the data's rather than the model's: expressions that name a different object from
+their mask, *left* and *right* from another viewpoint, and COCO frames stored rotated. None is
+corrected, and every number includes them.
+
+## Ablation study
+
+**E4 removes the text.** The hypothesis was that language is needed to select the instance, not a
+regulariser. Removing it costs $31.6$, $31.2$ and $30.4$ points on validation, testA and testB, so it is
+supported. The drop is smaller with two same-category instances than with more on every split,
+$28.2$ to $29.5$ against $30.0$ to $36.9$. The image-only baseline keeps its pretrained ASPP head, so
+this compares against a stronger image model than a strict ablation would.
+
+**E5 changes the fusion.** The hypothesis was that token-level interaction, not fine-tuning the
+text encoder, makes the gain. With the encoder frozen in both and the same projection and head, the
+only difference is one sentence vector against one attended vector per position: $+3.65$, $+4.05$ and
+$+3.56$ points. Supported.
+
 ## Limitations and conclusion
+
+Six limits bound these results. **One seed per configuration**, so no margin has a spread and the
+one-point margins are indicative. **Ten epochs did not converge the fusion models**, whose numbers
+are floors. **E4 is not a strict ablation**, since the image-only baseline keeps its ASPP head.
+**Label noise is uncorrected.** **The input is 320 pixels at stride 16**, a ceiling on boundary
+quality: precision at IoU $0.9$ is only $0.056$. **And one backend**: MPS has no deterministic
+kernel for the vision branch's interpolation and no peak-memory counter.
+
+The question was how much of the task each modality determines by itself, and whether the way the
+two are joined changes the answer. Each alone reaches about $0.2$ mIoU, the image because it cannot
+choose among same-category instances and the text because it cannot place a mask; together they
+reach $0.50$ to $0.55$. The way they are joined does change it: with both encoders fixed, letting
+each position attend over the words adds $3.65$ points over a pooled sentence vector, and support is
+largest exactly where the words carry position. **Language mostly contributes the choice of
+instance, and cross-attention makes that choice better.**
+
+The improved fusion is carried forward at **0.5663** mIoU on testA and **0.5308** on testB. Next, in
+order: higher-resolution features for the attention and the decoder, longer training with more
+seeds, and a cleaned evaluation subset to separate the model's errors from the data's.

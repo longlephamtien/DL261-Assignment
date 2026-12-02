@@ -8,6 +8,7 @@ from torch import nn
 from torch.utils.data import DataLoader
 
 from src.interfaces import NUM_CLASSES
+from src.models.text import TextEncoder
 from src.train import CombinedLoss, DiceLoss, OverallLoss, build_criterion, build_optimizer, run_epoch
 
 
@@ -123,3 +124,28 @@ def test_the_optimizer_skips_frozen_parameters() -> None:
     model.head.weight.requires_grad_(False)
     optimizer = build_optimizer({"train": {"optimizer": "adamw"}}, model)
     assert all(p is not model.head.weight for group in optimizer.param_groups for p in group["params"])
+
+
+class WithText(Stub):
+    """A head beside a text encoder, built without downloading one."""
+
+    def __init__(self, frozen: bool) -> None:
+        super().__init__()
+        self.text = TextEncoder.__new__(TextEncoder)
+        nn.Module.__init__(self.text)
+        self.text.encoder = nn.Linear(2, 2)
+        self.text.encoder.requires_grad_(not frozen)
+
+
+def test_a_fine_tuned_text_encoder_trains_at_its_own_rate() -> None:
+    model = WithText(frozen=False)
+    optimizer = build_optimizer({"train": {"lr": 3e-4, "text_lr": 2e-5}}, model)
+    head, text = optimizer.param_groups
+    assert (head["lr"], text["lr"]) == (3e-4, 2e-5)
+    assert {id(p) for p in text["params"]} == {id(p) for p in model.text.parameters()}
+    assert {id(p) for p in head["params"]} == {id(p) for p in model.head.parameters()}
+
+
+def test_a_frozen_text_encoder_leaves_one_group() -> None:
+    optimizer = build_optimizer({"train": {"lr": 3e-4, "text_lr": 2e-5}}, WithText(frozen=True))
+    assert len(optimizer.param_groups) == 1

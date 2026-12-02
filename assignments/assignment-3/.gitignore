@@ -4,3 +4,7 @@ results/evaluation/
 *.svg
 *.pdf
 results/download.log
+results/experiments.log
+results/.completed/
+results/runs-unused/
+results/evaluate.log

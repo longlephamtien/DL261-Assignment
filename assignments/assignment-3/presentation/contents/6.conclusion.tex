@@ -3,5 +3,69 @@
 
 \section{Conclusion}
 
-\begin{frame}{Conclusion}
+%----------------------------------------------------------
+\begin{frame}{Answering the Research Question}
+\footnotesize
+\textbf{How much of the task does each modality determine by itself, and does the way they are
+joined change the answer?}
+
+\begin{block}{Each alone determines little; together, more than twice either}
+\begin{itemize}
+    \item Image alone \textbf{0.236}, text alone \textbf{0.215} validation mIoU: the image cannot choose
+          among same-category instances, the text cannot place a mask.
+    \item Together \textbf{0.504} to \textbf{0.552}. Between 40 and 51\% of pairs are resolved
+          \emph{only} by the fusion; conflict is at most 3.2\%.
+\end{itemize}
+\end{block}
+
+\begin{alertblock}{The way they are joined matters}
+Holding the encoders fixed, letting each position attend over the words adds \textbf{3.65 points}
+over a pooled sentence vector, and support is largest exactly where the words carry position.
+
+\textbf{Language mostly contributes the choice of instance; cross-attention makes that choice better.}
+\end{alertblock}
+
+\vspace{0.1cm}
+Carried forward: \textbf{improved fusion} at $\mathbf{0.5663}$ testA and $\mathbf{0.5308}$ testB mIoU,
+12.7\,ms per pair. The frozen-text control is within one point at 78\% of the training cost.
+\end{frame}
+
+%----------------------------------------------------------
+\begin{frame}{Limitations}
+\small
+\begin{itemize}
+    \item \textbf{One seed per configuration.} No spread; the 1.11-point fine-tuning margin and the
+          order on testA of the improved model and the control are indicative only.
+    \item \textbf{Ten epochs did not converge the fusion models.} Best epoch was the last for all
+          three, so their numbers are floors.
+    \item \textbf{E4 is not a strict ablation}: image only keeps the pretrained ASPP head, which favours
+          the image side.
+    \item \textbf{Label noise is uncorrected}: mismatched expressions, viewpoint-relative sides, rotated
+          frames.
+    \item \textbf{320 pixels at stride 16} caps boundary quality: precision at IoU 0.9 is only 0.056.
+    \item \textbf{One backend}: MPS has no deterministic kernel for the vision branch's interpolation,
+          and no peak-memory counter.
+\end{itemize}
+\end{frame}
+
+%----------------------------------------------------------
+\begin{frame}{What Comes Next}
+\small
+In the order the evidence supports them:
+
+\begin{enumerate}
+    \item \textbf{Resolution.} Higher-resolution features for the attention and a decoder with skip
+          connections. Wrong instance and merged, the two largest error groups, both turn on detail
+          a $20 \times 20$ grid cannot hold.
+    \item \textbf{Longer training and more seeds.} The fusion curves were still rising, and one seed
+          cannot settle whether fine-tuning the text encoder is worth its cost.
+    \item \textbf{A cleaned evaluation subset}, to separate the model's errors from the data's.
+\end{enumerate}
+
+\vspace{0.3cm}
+\begin{block}{Two practices that changed the conclusions}
+Adding a control run that differs in one factor, which showed that three quarters of the gain is
+the fusion operation and not fine-tuning. And grouping failures by rule against the image-only
+model, which showed what language fixes and what it leaves.
+\end{block}
 \end{frame}

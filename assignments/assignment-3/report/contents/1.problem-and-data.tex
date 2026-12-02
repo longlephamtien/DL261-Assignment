@@ -1,26 +1,239 @@
 % Problem and Data Description -- handbook section 3
 
+% The proposal's approval status, recorded once here and quoted in Section 1.4.
+\newcommand{\approvalstatus}{\textbf{[approval status to be confirmed]}}
+
 \subsection{Problem formulation}
 \label{subsec:problem-and-data-1}
 % Required: Real-world motivation; input; output; prediction unit; mathematical formulation when appropriate; main difficulties.
 
+A person asking a robot for ``the mug on the left'', or a photo editor told to ``remove the man in
+the red shirt'', expects the system to find one object among several of its kind. Referring
+expression segmentation is that task in its plainest form: given a photograph and a short
+natural-language expression naming one object in it, predict the mask of that object alone.
+
+The prediction unit is one (image, expression) pair rather than one image, so a single photograph
+yields several independent predictions with different targets. The inputs are an RGB image
+$x \in \mathbb{R}^{3 \times H \times W}$ and a token sequence $w = (w_1, \dots, w_L)$; the output is
+a binary mask $\hat{y} \in \{0, 1\}^{H \times W}$. Every model implements a function $f_\theta$
+returning two-class logits $z = f_\theta(x, w) \in \mathbb{R}^{2 \times H \times W}$, and
+$\hat{y}_{ij} = \arg\max_c z_{cij}$. A unimodal baseline is the same function with one argument
+ignored, so all four models share one training and evaluation path.
+
+What makes the task multimodal rather than segmentation with text attached is that \textbf{neither
+modality settles it}. Every referred object in this dataset shares its category with at least one
+other instance in the same frame, so a model that recognises categories but cannot read has no
+basis for choosing among them. The expression alone is equally insufficient: it names a position or
+an attribute relative to other objects without saying where any of them lies in pixels.
+
+Three difficulties follow, and all three are properties of the data. The model must \emph{choose
+an instance}, which the image alone cannot do and which Section~\ref{subsec:problem-and-data-3}
+bounds at $30.5\%$ for a model that guesses among same-category instances. It must
+\emph{ground short language}: expressions average $3.50$ tokens, so a single word carries most of
+the signal. And it must still \emph{draw a mask}: the expression says which object, the image says
+where its boundary runs, and the score rewards only the overlap of the two.
 
 \subsection{Dataset description}
 \label{subsec:problem-and-data-2}
 % Required: Source, version, license; collection and labeling process if known; sample counts and annotations; class or target distribution; storage size and formats; bias and limitations.
 
+RefCOCO \cite{kazemzadeh2014referitgame,yu2016modeling}, UNC partition: referring expressions over
+MS COCO 2014 photographs \cite{lin2014coco}. The annotations are \texttt{refs(unc).p} and
+\texttt{instances.json} from the release dated 2016-02-04, SHA-256
+\texttt{7f924bb7\ldots f88f38c8bf0}. The original host no longer resolves, so the archive is
+fetched from the Internet Archive's copy of that exact URL, whose $53{,}993{,}993$ bytes match the
+\texttt{Content-Length} the original server reported, and is refused if its checksum differs.
+
+\textbf{Collection.} The expressions were collected in a two-player game: one player described an
+object until the other could click it, and expressions that failed were discarded. What survives is
+language that succeeded at separating one instance from its neighbours, and the game rewarded the
+shortest description that did so. The masks are COCO's instance polygons, drawn by crowd workers.
+
+\textbf{Counts.} $142{,}210$ expressions over $50{,}000$ referred objects in $19{,}994$ images, $2.84$
+expressions per object. Each expression is paired with its object's mask through the COCO
+annotation id. The widely quoted figure of $142{,}209$ expressions is one short of what the file
+holds. The objects span 78 of COCO's 80 categories, and person alone accounts for $24{,}767$ of them,
+$49.5\%$; no other category reaches $2.2\%$.
+
+\textbf{Licence.} The annotations carry no licence of their own. The images are licensed
+individually under seven Creative Commons terms declared in the COCO metadata: $13{,}904$ of the
+$19{,}994$, $69.5\%$, carry a NonCommercial clause and $6{,}353$ carry NoDerivs or ShareAlike.
+Educational use is covered by all seven and redistribution is not, so the images are fetched from
+COCO on demand and kept out of version control.
+
+\textbf{Storage.} $184$~MB of annotations unpacked, and $3.3$~GB for the $19{,}994$ referenced JPEG
+images, fetched individually at 59 images per second rather than as the $13.5$~GB COCO 2014 training
+archive, of which RefCOCO uses $24\%$.
+
+\textbf{Bias and limitations.} The categories are concentrated on people, and the two test splits
+are built around that: testA holds only people and testB none. The expressions are terse game
+language, not the full sentences a user might type. And the annotations are not clean: in the error
+analysis of Section~\ref{subsec:results-5}, expressions that name a different object from their mask,
+sides described from another viewpoint, and frames stored rotated all recur.
 
 \subsection{Exploratory data analysis}
 \label{subsec:problem-and-data-3}
 % Required: Task-appropriate analysis; the assignment chapter lists the required items.
 % Also required: Section 31: pair counts, missing-modality rates, text length if applicable, and pair quality.
 
+Every measurement here is taken over the whole annotation release by \texttt{src.data --stats},
+rather than a sample. Figure~\ref{fig:eda-examples} shows the hardest pairs, chosen as those with
+the most same-category instances.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{images/eda_examples.jpg}
+    \caption{The pairs with the most same-category instances. The expressions that resolve them are positional.}
+    \label{fig:eda-examples}
+\end{figure}
+
+\textbf{Pair counts and missing modalities.} $142{,}210$ pairs, each holding an image, an expression
+and a mask. The missing-modality rate is $0\%$ for every modality: no reference lacks an
+expression, none points at an absent image, and every annotation id it names resolves in
+\texttt{instances.json}. Section 29.2's missing-modality handling therefore does not apply, and the
+report says so rather than inventing a case.
+
+\textbf{Pair quality.} The pairing is entity-level within one source, not two corpora joined after
+the fact: the expression and the mask describe the same COCO instance. Only $0.11\%$ of expressions
+name more than one object in their own image, so almost every expression is unambiguous by
+construction. A word-level vocabulary fitted on train would leave $5.1$ to $7.5\%$ of
+test expressions holding an unseen word, which is why the text branch uses a pretrained subword
+tokenizer instead. $9.3\%$ of masks are several polygons, one object seen around an occluder, so no
+largest-component post-processing is applied.
+
+\textbf{Neither modality is sufficient, and the data fixes by how much.} A referred object shares its
+category with $4.90$ other instances on average, median 3 and maximum 22. Not one of the
+$50{,}000$ objects is the sole instance of its category in its frame. A model that recognises the
+category but cannot read therefore picks the intended instance $30.5\%$ of the time under uniform
+guessing (Figure~\ref{fig:eda-distractors}), the ceiling the image-only baseline works against.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{images/eda_distractors.pdf}
+    \caption{Same-category instances per target, and what an image-only model can reach by guessing among them.}
+    \label{fig:eda-distractors}
+\end{figure}
+
+\textbf{Text length and content.} Expressions average $3.50$ tokens, median 3, 90th percentile 6,
+maximum 39; $36.8\%$ are one or two tokens. The vocabulary is $10{,}341$ types over $497{,}738$
+tokens, and the two most frequent words name a side (Figure~\ref{fig:eda-expressions}). $46.3\%$ of
+expressions contain \emph{left}, \emph{right}, \emph{leftmost} or \emph{rightmost}, and those words
+are reliable: for the $62.5\%$ of objects whose expressions name a side, the word agrees with the
+half of the frame the target occupies $96.2\%$ of the time. The expression is therefore a genuine
+spatial prior, which sets the floor of the text-only baseline. $51.7\%$ of objects have an
+expression naming their category, so about half the task is selecting a category and half is
+grounding an attribute or a position within one.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{images/eda_expressions.pdf}
+    \caption{Expression length, the most frequent words, and the share naming a side.}
+    \label{fig:eda-expressions}
+\end{figure}
+
+\textbf{Targets are large, and half are people.} The median target covers $8.3\%$ of its frame and
+none covers under $1\%$ (Figure~\ref{fig:eda-targets}), so the small-object regime of ordinary
+instance segmentation does not arise. $77\%$ of images are landscape.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{images/eda_targets.pdf}
+    \caption{Target area as a share of the frame, and the most frequent categories.}
+    \label{fig:eda-targets}
+\end{figure}
+
+Three design decisions follow from these measurements. A horizontal flip must rewrite the side words
+it inverts, or it would mislabel nearly half the training data. Attention over the tokens is cheap,
+since at $3.50$ tokens the text branch is small beside the vision branch. And the comparison that
+matters is between pooling the expression into one vector, which can say \emph{which half} and
+\emph{which category}, and attending over it per position, which can also say \emph{which of those
+three people}.
 
 \subsection{Data splitting}
 \label{subsec:problem-and-data-4}
 % Required: Train, validation and test; official or custom split; seed; stratification; split unit; leakage prevention; subset selection rules if any.
 
+\textbf{The split unit is the image.} Every expression and every object belonging to one photograph
+sits in one partition, which satisfies the rule that an entity's records are never divided. The
+official UNC partition already enforces this and is adopted unchanged, so no seed and no
+stratification are involved. It is materialised once as \texttt{splits/refcoco-unc.json}, committed,
+and read by every run, which refuses to start if any reference's image is missing from its committed
+partition or appears in two.
+
+\begin{table}[H]
+\centering
+\caption{Split sizes under the UNC partition.}
+\label{tab:splits}
+\begin{tabular}{lrrrr}
+\toprule
+\textbf{Partition} & \textbf{Images} & \textbf{Objects} & \textbf{Expressions} & \textbf{Person share} \\
+\midrule
+Train      & 16{,}994 & 42{,}404 & 120{,}624 & 49.6\% \\
+Validation &  1{,}500 &  3{,}811 &  10{,}834 & 50.3\% \\
+testA      &      750 &  1{,}975 &   5{,}657 & 93.0\% \\
+testB      &      750 &  1{,}810 &   5{,}095 &  0.0\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Measured rather than assumed, the image sets of all six partition pairs are disjoint, with zero
+overlap. The two test splits are opposites by construction (Table~\ref{tab:splits},
+Figure~\ref{fig:eda-splits}), so they are reported separately throughout: pooling them would average
+over exactly the difference they were built to expose. Validation selects every checkpoint; testA
+and testB are read once per configuration, after selection concludes.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{images/eda_splits.pdf}
+    \caption{Partition sizes, and the person share that separates testA from testB.}
+    \label{fig:eda-splits}
+\end{figure}
+
+\textbf{Subset rule.} One, declared in the proposal: during training each object contributes one
+expression per epoch, drawn uniformly from its $2.84$, which cuts an epoch to a third without
+discarding an object, while every expression is still seen across epochs. Evaluation always uses
+every expression, so no reported number depends on the rule.
+
+\textbf{Proposal and approval.} The dataset proposal (task, modalities, pair validity, split unit,
+metrics, baselines, compute estimate and subset rules) was committed on 14 November 2026 and
+submitted for the A3-M1 milestone. Its approval status is \approvalstatus. Four changes were made
+afterwards, all before any main run and none after reading a test split: one seed per configuration
+and 10 epochs instead of three seeds and 20, because the measured cost of the planned matrix was
+$37.6$ hours rather than the estimated $26.1$; a separate learning rate for a fine-tuned text
+encoder; a control run separating the fusion operation from fine-tuning; and foreground-only metrics,
+where the proposal wrote foreground and background.
 
 \subsection{Preprocessing}
 \label{subsec:problem-and-data-5}
 % Required: Cleaning; resize, normalization, tokenization, padding; augmentation; invalid annotation handling; input tensor shapes; one example batch after preprocessing.
+
+No cleaning is needed and none is done: every pair is complete, and no expression or mask is
+discarded. Masks are rasterised from the COCO polygons on demand with \texttt{pycocotools}, merging
+the polygons of a multi-part object into one mask.
+
+\textbf{Image.} Resized to $320 \times 320$ by bilinear interpolation, scaled to $[0, 1]$ and
+standardised with the ImageNet statistics, $\mu = (0.485, 0.456, 0.406)$ and
+$\sigma = (0.229, 0.224, 0.225)$, under which the pretrained vision weights were fitted. The
+referenced images measure $\mu = (0.466, 0.421, 0.372)$ and $\sigma = (0.284, 0.276, 0.283)$; these are
+recorded but not used, since a differently normalised batch degrades a pretrained backbone silently.
+
+\textbf{Mask.} Resized to $320 \times 320$ by \textbf{nearest neighbour}, never bilinearly: an
+interpolated binary mask holds values belonging to neither class.
+
+\textbf{Text.} Tokenised by the text encoder's own WordPiece tokenizer, \texttt{distilbert-base-uncased},
+so that each id indexes the pretrained embedding, with \texttt{[CLS]} and \texttt{[SEP]} around the
+words. A batch is padded to its longest expression with id $0$, and a boolean attention mask marks
+the real tokens; the tokenizer's own padding id is checked to be $0$, or the run stops.
+
+\textbf{Augmentation.} Training only: a horizontal flip with probability $0.5$, applied to the image
+and the mask together, which \textbf{also swaps} \emph{left} with \emph{right} and \emph{leftmost}
+with \emph{rightmost} in the expression. Without the swap, a flipped ``man on the left'' would point
+at the wrong man. Validation and test loaders are deterministic.
+
+\textbf{One batch.} The first training batch at seed 0 holds images of shape $(8, 3, 320, 320)$ in
+\texttt{float32} spanning $[-2.118, 2.640]$, which are the values of a black red channel and a white
+blue channel under the normalisation; tokens of shape $(8, 11)$ in \texttt{int64}, with 3 to 11 real
+tokens per row, the first decoding to ``\texttt{[CLS] chair underneath the mirror [SEP]}''; an
+attention mask of shape $(8, 11)$ in \texttt{bool}; and masks of shape $(8, 320, 320)$ in
+\texttt{int64}, of which $11.2\%$ of pixels are foreground. An epoch is $5{,}300$ such batches; the
+validation split is $1{,}355$.

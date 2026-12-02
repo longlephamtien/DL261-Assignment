@@ -22,9 +22,10 @@ loader:
   expressions_per_object: 1   # training subset rule; evaluation always uses every expression
 
 train:
-  epochs: 20
+  epochs: 10
   optimizer: adamw
   lr: 3.0e-4
+  text_lr: 2.0e-5     # a fine-tuned text encoder only; 3e-4 collapses it, see EXPERIMENTS.md
   weight_decay: 0.05
   scheduler: cosine
   loss: combined

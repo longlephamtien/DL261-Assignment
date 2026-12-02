@@ -1,0 +1,242 @@
+{
+  "threshold": 0.5,
+  "models": {
+    "image": "Image only",
+    "text": "Text only",
+    "fusion": "Improved fusion"
+  },
+  "overall": {
+    "support": {
+      "pairs": 5136,
+      "share": 0.47406313457633376
+    },
+    "agreement": {
+      "pairs": 1620,
+      "share": 0.1495292597378623
+    },
+    "image conflict": {
+      "pairs": 167,
+      "share": 0.015414436034705556
+    },
+    "text conflict": {
+      "pairs": 55,
+      "share": 0.005076610670112608
+    },
+    "unresolved": {
+      "pairs": 3856,
+      "share": 0.3559165589809858
+    }
+  },
+  "by_distractors": {
+    "2": {
+      "support": {
+        "pairs": 1785,
+        "share": 0.47701763762693744
+      },
+      "agreement": {
+        "pairs": 716,
+        "share": 0.1913415285943346
+      },
+      "image conflict": {
+        "pairs": 83,
+        "share": 0.022180652057723144
+      },
+      "text conflict": {
+        "pairs": 20,
+        "share": 0.005344735435595938
+      },
+      "unresolved": {
+        "pairs": 1138,
+        "share": 0.3041154462854089
+      }
+    },
+    "3": {
+      "support": {
+        "pairs": 865,
+        "share": 0.5188962207558488
+      },
+      "agreement": {
+        "pairs": 251,
+        "share": 0.15056988602279545
+      },
+      "image conflict": {
+        "pairs": 32,
+        "share": 0.01919616076784643
+      },
+      "text conflict": {
+        "pairs": 8,
+        "share": 0.004799040191961607
+      },
+      "unresolved": {
+        "pairs": 511,
+        "share": 0.3065386922615477
+      }
+    },
+    "4": {
+      "support": {
+        "pairs": 587,
+        "share": 0.48998330550918195
+      },
+      "agreement": {
+        "pairs": 174,
+        "share": 0.14524207011686144
+      },
+      "image conflict": {
+        "pairs": 21,
+        "share": 0.017529215358931552
+      },
+      "text conflict": {
+        "pairs": 5,
+        "share": 0.004173622704507512
+      },
+      "unresolved": {
+        "pairs": 411,
+        "share": 0.34307178631051755
+      }
+    },
+    "5": {
+      "support": {
+        "pairs": 446,
+        "share": 0.47956989247311826
+      },
+      "agreement": {
+        "pairs": 138,
+        "share": 0.14838709677419354
+      },
+      "image conflict": {
+        "pairs": 10,
+        "share": 0.010752688172043012
+      },
+      "text conflict": {
+        "pairs": 5,
+        "share": 0.005376344086021506
+      },
+      "unresolved": {
+        "pairs": 331,
+        "share": 0.35591397849462364
+      }
+    },
+    "6+": {
+      "support": {
+        "pairs": 1453,
+        "share": 0.44070367000303307
+      },
+      "agreement": {
+        "pairs": 341,
+        "share": 0.10342735820442826
+      },
+      "image conflict": {
+        "pairs": 21,
+        "share": 0.006369426751592357
+      },
+      "text conflict": {
+        "pairs": 17,
+        "share": 0.005156202608431908
+      },
+      "unresolved": {
+        "pairs": 1465,
+        "share": 0.4443433424325144
+      }
+    }
+  },
+  "side_expressions": {
+    "pairs": 5099,
+    "fusion_miou": 0.6218133240299843,
+    "image_miou": 0.21782293801115457,
+    "text_miou": 0.285748755843771,
+    "gain_over_image": 0.40399038601882975
+  },
+  "other_expressions": {
+    "pairs": 5735,
+    "fusion_miou": 0.4897819032614133,
+    "image_miou": 0.2529472228428091,
+    "text_miou": 0.1515208502692234,
+    "gain_over_image": 0.23683468041860417
+  },
+  "cases": [
+    {
+      "index": 3661,
+      "case": "support",
+      "ref_id": 16587,
+      "sentence": "pink donut",
+      "category": "donut",
+      "distractors": 7,
+      "iou": {
+        "Image only": 0.0,
+        "Text only": 0.02350030921459493,
+        "Improved fusion": 0.9516629391818772,
+        "Simple fusion": 0.9411375174747995
+      }
+    },
+    {
+      "index": 9782,
+      "case": "support",
+      "ref_id": 44658,
+      "sentence": "guy in red",
+      "category": "person",
+      "distractors": 2,
+      "iou": {
+        "Image only": 0.0,
+        "Text only": 0.0,
+        "Improved fusion": 0.8949187694434843,
+        "Simple fusion": 0.7634157040502998
+      }
+    },
+    {
+      "index": 178,
+      "case": "support",
+      "ref_id": 927,
+      "sentence": "black cat",
+      "category": "cat",
+      "distractors": 2,
+      "iou": {
+        "Image only": 0.0,
+        "Text only": 0.0,
+        "Improved fusion": 0.8891406658532334,
+        "Simple fusion": 0.0
+      }
+    },
+    {
+      "index": 6244,
+      "case": "image conflict",
+      "ref_id": 28106,
+      "sentence": "black haired woman",
+      "category": "person",
+      "distractors": 6,
+      "iou": {
+        "Image only": 0.794249610841498,
+        "Text only": 0.0,
+        "Improved fusion": 0.0,
+        "Simple fusion": 0.0
+      }
+    },
+    {
+      "index": 8606,
+      "case": "image conflict",
+      "ref_id": 39664,
+      "sentence": "umpire",
+      "category": "person",
+      "distractors": 4,
+      "iou": {
+        "Image only": 0.7702944219734738,
+        "Text only": 0.019519565820716026,
+        "Improved fusion": 0.006830038440417353,
+        "Simple fusion": 0.0007550277987507721
+      }
+    },
+    {
+      "index": 1236,
+      "case": "image conflict",
+      "ref_id": 5948,
+      "sentence": "chocolate powdered cake",
+      "category": "cake",
+      "distractors": 2,
+      "iou": {
+        "Image only": 0.7562190707097546,
+        "Text only": 0.08034256389749742,
+        "Improved fusion": 0.0,
+        "Simple fusion": 0.0001846646285163223
+      }
+    }
+  ]
+}

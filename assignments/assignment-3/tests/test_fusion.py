@@ -7,7 +7,10 @@ import torch
 from torch import nn
 
 from src.interfaces import NUM_CLASSES, PAD_TOKEN
-from src.models.fusion import FusionSegmenter, LateConcatFusion, build_simple_fusion, masked_mean
+from src.models.fusion import (
+    CrossAttentionFusion, FusionSegmenter, LateConcatFusion, build_improved_fusion, build_simple_fusion,
+    masked_mean, position_encoding,
+)
 from src.models.vision import VisionEncoder
 
 TEXT_WIDTH = 16
@@ -123,3 +126,65 @@ def test_without_branch_heads_only_the_fused_prediction_is_returned(model) -> No
     model.eval()
     with torch.no_grad():
         assert set(model.forward_branches(images, tokens, attention)) == {"main"}
+
+
+@pytest.fixture(scope="module")
+def cross() -> CrossAttentionFusion:
+    return CrossAttentionFusion(960, TEXT_WIDTH, width=32, heads=4).eval()
+
+
+def test_cross_attention_keeps_the_spatial_size_of_the_vision_map(cross) -> None:
+    _, tokens, attention = inputs()
+    fused = cross(torch.randn(2, 960, 20, 12), torch.randn(2, tokens.shape[1], TEXT_WIDTH), attention)
+    assert fused.shape == (2, 32, 20, 12)
+
+
+def test_cross_attention_ignores_padding(cross) -> None:
+    _, _, attention = inputs()
+    vision, text = torch.randn(2, 960, 4, 4), torch.randn(2, 5, TEXT_WIDTH)
+    changed = text.clone()
+    changed[~attention] = 1e3
+    with torch.no_grad():
+        assert torch.allclose(cross(vision, text, attention), cross(vision, changed, attention))
+
+
+def test_cross_attention_survives_an_all_padding_row(cross) -> None:
+    attention = torch.tensor([[True, True, False], [False, False, False]])
+    with torch.no_grad():
+        fused = cross(torch.randn(2, 960, 4, 4), torch.randn(2, 3, TEXT_WIDTH), attention)
+    assert torch.isfinite(fused).all()
+
+
+def test_positions_read_different_language_from_identical_features(cross) -> None:
+    """The point of the design: where a position is decides which words it reads."""
+    vision = torch.ones(1, 960, 4, 4)
+    attention = torch.ones(1, 5, dtype=torch.bool)
+    with torch.no_grad():
+        fused = cross(vision, torch.randn(1, 5, TEXT_WIDTH), attention)
+    assert not torch.allclose(fused[..., 0, 0], fused[..., 3, 3])
+
+
+def test_the_position_encoding_separates_every_cell_and_keeps_axis_order() -> None:
+    encoding = position_encoding(32, 3, 5)
+    assert encoding.shape == (1, 15, 32)
+    assert len({tuple(row.tolist()) for row in encoding[0]}) == 15
+    grid = encoding.reshape(3, 5, 32)
+    assert torch.equal(grid[1, 0, :16], grid[1, 4, :16])   # the first half is the row
+    assert torch.equal(grid[0, 2, 16:], grid[2, 2, 16:])   # the second half is the column
+
+
+def test_the_improved_model_trains_its_text_encoder_and_every_branch() -> None:
+    vision = VisionEncoder(pretrained=False)
+    fusion = CrossAttentionFusion(VisionEncoder.out_channels, TEXT_WIDTH, width=32, heads=4)
+    model = FusionSegmenter(vision, StubText(frozen=False), fusion, width=32,
+                            branch_widths=(VisionEncoder.out_channels, TEXT_WIDTH)).train()
+    outputs = model.forward_branches(*inputs())
+    assert set(outputs) == {"main", "image", "text"}
+    sum(logits.square().mean() for logits in outputs.values()).backward()
+    assert all(p.grad is not None for p in model.parameters() if p.requires_grad)
+
+
+@pytest.mark.parametrize("arguments", [{"fusion": "late-concat"}, {"modalities": ["text"]}])
+def test_the_builder_rejects_a_config_that_is_not_cross_attention(arguments) -> None:
+    with pytest.raises(ValueError):
+        build_improved_fusion(pretrained=False, **arguments)

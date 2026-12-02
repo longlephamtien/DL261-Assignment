@@ -1,0 +1,155 @@
+{
+  "run_id": "image-only-seed0-20261202-034818",
+  "split": "testB",
+  "threshold": 0.5,
+  "pairs": 5095,
+  "failures": 4446,
+  "groups": {
+    "empty": {
+      "failures": 344,
+      "share_of_failures": 0.07737291947818263,
+      "share_of_pairs": 0.0675171736997056,
+      "median_target_area": 0.0927734375,
+      "median_distractors": 9.0,
+      "names_a_side": 0.6918604651162791
+    },
+    "wrong instance": {
+      "failures": 2134,
+      "share_of_failures": 0.47998200629779575,
+      "share_of_pairs": 0.41884200196270854,
+      "median_target_area": 0.0697265625,
+      "median_distractors": 3.0,
+      "names_a_side": 0.5763823805060918
+    },
+    "merged": {
+      "failures": 723,
+      "share_of_failures": 0.16261808367071526,
+      "share_of_pairs": 0.1419038272816487,
+      "median_target_area": 0.091806640625,
+      "median_distractors": 2,
+      "names_a_side": 0.5850622406639004
+    },
+    "partial": {
+      "failures": 82,
+      "share_of_failures": 0.018443544759334234,
+      "share_of_pairs": 0.016094210009813543,
+      "median_target_area": 0.2368994140625,
+      "median_distractors": 2.0,
+      "names_a_side": 0.47560975609756095
+    },
+    "spill": {
+      "failures": 128,
+      "share_of_failures": 0.028789923526765633,
+      "share_of_pairs": 0.025122669283611385,
+      "median_target_area": 0.080615234375,
+      "median_distractors": 2.0,
+      "names_a_side": 0.328125
+    },
+    "off target": {
+      "failures": 1035,
+      "share_of_failures": 0.23279352226720648,
+      "share_of_pairs": 0.20314033366045142,
+      "median_target_area": 0.08052734375,
+      "median_distractors": 3,
+      "names_a_side": 0.5169082125603864
+    }
+  },
+  "examples": [
+    {
+      "group": "empty",
+      "ref_id": 23151,
+      "sentence": "anywhere on apples",
+      "category": "apple",
+      "distractors": 10,
+      "iou": 0.0
+    },
+    {
+      "group": "empty",
+      "ref_id": 8790,
+      "sentence": "the cows face on the right",
+      "category": "cow",
+      "distractors": 3,
+      "iou": 0.0
+    },
+    {
+      "group": "wrong instance",
+      "ref_id": 25446,
+      "sentence": "plate on right",
+      "category": "bowl",
+      "distractors": 2,
+      "iou": 0.0
+    },
+    {
+      "group": "wrong instance",
+      "ref_id": 16528,
+      "sentence": "white jar left",
+      "category": "refrigerator",
+      "distractors": 2,
+      "iou": 0.0
+    },
+    {
+      "group": "merged",
+      "ref_id": 12181,
+      "sentence": "hind end of back zebra",
+      "category": "zebra",
+      "distractors": 2,
+      "iou": 0.11250036516607753
+    },
+    {
+      "group": "merged",
+      "ref_id": 15306,
+      "sentence": "top right food",
+      "category": "sandwich",
+      "distractors": 2,
+      "iou": 0.20128182920491947
+    },
+    {
+      "group": "partial",
+      "ref_id": 47841,
+      "sentence": "bed on the right",
+      "category": "bed",
+      "distractors": 2,
+      "iou": 0.05416848595509335
+    },
+    {
+      "group": "partial",
+      "ref_id": 5117,
+      "sentence": "chicken stuff in the front left",
+      "category": "sandwich",
+      "distractors": 2,
+      "iou": 0.07180222999432039
+    },
+    {
+      "group": "spill",
+      "ref_id": 22860,
+      "sentence": "black and gray tie",
+      "category": "tie",
+      "distractors": 3,
+      "iou": 0.09221201555585357
+    },
+    {
+      "group": "spill",
+      "ref_id": 49672,
+      "sentence": "right hand",
+      "category": "cell phone",
+      "distractors": 2,
+      "iou": 0.12120924222847154
+    },
+    {
+      "group": "off target",
+      "ref_id": 43596,
+      "sentence": "clear thing in back of dog",
+      "category": "suitcase",
+      "distractors": 2,
+      "iou": 0.0
+    },
+    {
+      "group": "off target",
+      "ref_id": 40249,
+      "sentence": "big green suitcase",
+      "category": "suitcase",
+      "distractors": 3,
+      "iou": 0.0
+    }
+  ]
+}

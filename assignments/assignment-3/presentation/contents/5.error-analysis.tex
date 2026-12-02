@@ -3,5 +3,99 @@
 
 \section{Error Analysis}
 
-\begin{frame}{Error Analysis}
+%----------------------------------------------------------
+\begin{frame}{Error Taxonomy}
+\small
+\begin{table}
+\centering
+\caption{Failures (IoU $<$ 0.5) grouped by a pixel rule; share of each model's failures.}
+\label{tab:errors}
+\scriptsize
+\begin{tabular}{llrrr}
+\toprule
+\textbf{Group} & \textbf{Rule} & \textbf{testA} & \textbf{testB} & \textbf{Image only, A} \\
+\midrule
+Wrong instance & most of $P$ on another same-category object & \textbf{41.8\%} & \textbf{32.5\%} & 60.3\% \\
+Merged         & covers $T$, a fifth of $P$ on neighbours    & 21.3\% & 16.5\% & 20.5\% \\
+Off target     & mostly background or other categories       & 12.4\% & 21.8\% & 13.4\% \\
+Spill          & covers $T$, runs into other categories      & 11.0\% & 13.7\% &  1.1\% \\
+Partial        & 70\% of $P$ on $T$, under half of $T$        &  9.8\% & 10.7\% &  1.8\% \\
+Empty          & $|P|$ under 5\% of $|T|$                     &  3.7\% &  4.8\% &  3.0\% \\
+\midrule
+\textbf{Failures} & & 2{,}039 & 2{,}097 & 5{,}080 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\vspace{-0.15cm}
+\begin{block}{Language cuts the dominant error, and leaves it dominant}
+Wrong-instance errors on testA: \textbf{3{,}064} for image only, \textbf{852} for the improved
+fusion, a \textbf{72\%} reduction (68\% on testB). Still the largest group.
+\end{block}
+\end{frame}
+
+%----------------------------------------------------------
+\begin{frame}{What the Groups Look Like}
+\vspace{-0.25cm}
+\begin{figure}
+\centering
+\includegraphics[height=0.72\textheight]{images/errors_testA.jpg}
+\caption{Two per group, lowest IoU among targets of at least median size. Target green,
+same-category instances orange, prediction outlined blue.}
+\label{fig:errors}
+\end{figure}
+\end{frame}
+
+%----------------------------------------------------------
+\begin{frame}{The Groups, and What Causes Them}
+\footnotesize
+\begin{itemize}
+    \item \textbf{Wrong instance, 41.8\%.} Describing, not locating: only \textbf{18.0\%} of these
+          expressions name a side, against 40.4\% of testA. ``Blond'', ``striped shirt'',
+          ``sunglasses'' cover a few pixels, and stride 16 at 320 pixels is a $20 \times 20$ grid.
+    \item \textbf{Merged, 21.3\%.} Boundaries between touching instances fall inside one cell, and
+          the mask is upsampled bilinearly from it.
+    \item \textbf{Off target, 12.4\% $\rightarrow$ 21.8\% on testB}, whose categories are more
+          varied and rarer. Partly label noise: ``any plate'' paired with a dining-table mask.
+    \item \textbf{Spill, 11.0\%.} The most side words of any group, 48--58\%: ``left'' read as a
+          region rather than an object.
+    \item \textbf{Partial, 9.8\%.} Targets \textbf{twice the usual size}, median 12.0--15.9\% of the
+          frame: the most distinctive part of a large object, not all of it.
+\end{itemize}
+
+\begin{block}{What would improve it}
+\textbf{Resolution} for wrong instance, merged, spill and partial: higher-resolution features for the
+attention, a decoder with skip connections. Category balancing and filtering mismatched pairs for
+off target.
+\end{block}
+\end{frame}
+
+%----------------------------------------------------------
+\begin{frame}{Ablations}
+\small
+\begin{columns}[T]
+\begin{column}{0.50\textwidth}
+\begin{block}{E4: remove the text}
+\textbf{Hypothesis}: language is needed to pick the instance.\\[0.1cm]
+mIoU drop: \textbf{31.6 / 31.2 / 30.4} points on val / testA / testB. \textbf{Supported.}\\[0.1cm]
+Smaller with 2 instances (28.2--29.5) than with more (30.0--36.9) on every split.
+
+\vspace{0.1cm}
+\scriptsize Caveat: image only keeps its pretrained ASPP head, so E4 understates the text.
+\end{block}
+\end{column}
+\begin{column}{0.48\textwidth}
+\begin{block}{E5: change the fusion}
+\textbf{Hypothesis}: token-level interaction, not fine-tuning, makes the gain.\\[0.1cm]
+Cross-attention vs.\ concatenation, \textbf{text frozen in both}:
+\textbf{+3.65 / +4.05 / +3.56}. \textbf{Supported.}\\[0.1cm]
+Same projection and head: only one sentence vector vs.\ one attended vector per position.
+\end{block}
+\end{column}
+\end{columns}
+
+\vspace{0.2cm}
+\footnotesize
+\textbf{Data errors, not model errors}, included in every number: expressions naming another
+object, \emph{left}/\emph{right} from another viewpoint, and COCO frames stored rotated.
 \end{frame}

@@ -5,18 +5,251 @@
 % Required: Diagram of the form: raw data, preprocessing, dataloader, model, loss, optimization, prediction, post-processing, evaluation.
 % Also required: Section 31, multimodal variant: raw paired data, preprocessing, dataloader, encoders, fusion, loss, optimization, prediction, evaluation.
 
+Figure~\ref{fig:pipeline} shows the path from the raw paired data to a reported number, in the
+multimodal form of Section 31. Every configuration takes this path. The unimodal baselines bypass
+one encoder and the fusion; the fusion models vary only the fusion block, which is what makes a
+difference in score attributable to the factor varied.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{images/pipeline.pdf}
+    \caption{The pipeline, in the multimodal form of Section 31.}
+    \label{fig:pipeline}
+\end{figure}
+
+Post-processing is empty by design: every model emits logits at the input resolution, so the
+prediction is an \texttt{argmax}, with no thresholding and no largest-component filter, since
+$9.3\%$ of targets are several polygons. Evaluation runs on two terms: validation every epoch,
+which selects the checkpoint, and testA and testB once per configuration, afterwards.
 
 \subsection{Baseline and main methods}
 \label{subsec:methodology-2}
 % Required: Architecture, input representation, loss, metrics, strengths and limits, parameter count. State which parts were self-implemented and which came from libraries, naming the libraries.
 % Also required: Section 29.1: four models, a unimodal baseline per modality, a simple fusion baseline, and an improved multimodal model. Section 29.2: encoder per modality; representation per modality; data alignment procedure; fusion stage (early, intermediate or late); fusion operation; per-modality losses and the overall loss; training procedure; missing-modality handling if applicable; pretraining and fine-tuning strategy.
 
+Four models are required by Section 29.1, and a fifth, a control, separates two factors that the
+improved model changes at once. Table~\ref{tab:models} summarises them.
+
+\begin{table}[H]
+\centering
+\caption{The five configurations. Parameters counted per component; trainable in bold where it differs from the total.}
+\label{tab:models}
+\small
+\begin{tabular}{lllrr}
+\toprule
+\textbf{Configuration} & \textbf{Reads} & \textbf{Fusion} & \textbf{Total} & \textbf{Trainable} \\
+\midrule
+Image only                   & image          & none                         & 11{,}020{,}594 & 11{,}020{,}594 \\
+Text only                    & text           & none                         & 67{,}937{,}792 & 67{,}937{,}792 \\
+Simple fusion                & image, text    & late concatenation, frozen text & 71{,}945{,}396 & \textbf{5{,}582{,}516} \\
+Cross-attention, frozen text & image, text    & cross-attention, frozen text & 72{,}586{,}676 & \textbf{6{,}223{,}796} \\
+Improved fusion              & image, text    & cross-attention, fine-tuned text & 72{,}586{,}676 & 72{,}586{,}676 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Encoder and representation, modality A.} The trunk of torchvision's DeepLabV3
+\cite{chen2017deeplabv3} with a MobileNetV3-Large backbone \cite{howard2019mobilenetv3}, initialised
+from the published weights pretrained on a COCO subset \cite{lin2014coco}, the image distribution
+these expressions describe. Its last stage is dilated rather than strided, so a $320 \times 320$
+image becomes a map $V \in \mathbb{R}^{960 \times 20 \times 20}$: one feature vector per
+$16 \times 16$-pixel cell, which a fusion can address by position. $2{,}971{,}952$ parameters.
+
+\textbf{Encoder and representation, modality B.} \texttt{distilbert-base-uncased}
+\cite{sanh2019distilbert} from Hugging Face, returning one contextual state per token,
+$H \in \mathbb{R}^{L \times 768}$; pooling is left to the fusion, because the improved model needs
+the whole sequence. $66{,}362{,}880$ parameters.
+
+\textbf{Alignment.} The two modalities are aligned by construction rather than by a learned
+matching: the expression and the mask belong to the same COCO annotation id, and the image is the
+frame that annotation was drawn in. The loader returns them row by row in one batch, and the flip
+augmentation keeps them aligned by rewriting side words.
+
+\textbf{Image only.} The whole DeepLabV3, its atrous spatial pyramid pooling head included, with the
+final convolution replaced by a two-class one; the auxiliary head is dropped. It keeps the pretrained
+head rather than the fusion models' lighter mask head, because a baseline should be the strongest
+image model the weights allow. Its limit is structural: nothing in its input says which instance is
+meant.
+
+\textbf{Text only.} The text encoder, fine-tuned, then a masked mean over the real tokens and a
+linear layer to a $2 \times 32 \times 32$ map upsampled bilinearly to the input. It never sees a
+pixel, so what it can learn is a prior over where and how large the named object tends to be.
+
+\textbf{Simple fusion, late.} The text encoder is frozen. Its states are pooled into one sentence
+vector $s = \frac{1}{|A|}\sum_{t \in A} h_t$ over the real tokens $A$, broadcast to every position,
+concatenated with the visual feature and projected,
+
+\begin{equation}
+    f_p = \mathrm{ReLU}\big(\mathrm{BN}(W [\, v_p ;\, s \,])\big), \qquad p \in \{1, \dots, 20 \times 20\},
+    \label{eq:late}
+\end{equation}
+
+with $W$ a $1 \times 1$ convolution to $256$ channels. A shared mask head, a $3 \times 3$ convolution
+with batch normalisation and a $1 \times 1$ convolution to two classes, reads $F$ and its logits
+are upsampled bilinearly to the input. Every position receives the same language vector, so the
+expression can say \emph{which half} and \emph{which category}, but the vision branch must find the
+instance itself.
+
+\textbf{Improved fusion, intermediate.} Each visual position attends over the tokens
+\cite{vaswani2017attention} and receives a language vector of its own:
+
+\begin{equation}
+    q_p = \mathrm{LN}(W_q v_p) + e_p, \qquad
+    a_p = \mathrm{MHA}\big(q_p,\; H,\; H;\; \text{mask } A\big), \qquad
+    f_p = \mathrm{ReLU}\big(\mathrm{BN}(W [\, v_p ;\, \mathrm{LN}(a_p) \,])\big),
+    \label{eq:cross}
+\end{equation}
+
+with 8 heads of width $256$, keys and values projected from the $768$-wide token states, padding
+excluded by the mask, and $e_p$ a fixed 2D sinusoidal encoding of the position, half its channels for
+the row and half for the column. The encoding is there because $46.3\%$ of expressions name a side,
+and a query that does not know where it is cannot weigh such a word. Everything after the attention,
+the concatenation, the projection $W$ and the mask head, is identical to Equation~\ref{eq:late}, so
+the two fusions differ only in whether $s$ or $a_p$ reaches position $p$. When the attention is
+uniform over the tokens, every position receives the same vector, a linear function of the pooled
+sentence, and the improved fusion behaves like the late one. The text encoder is fine-tuned.
+The fusion holds $1{,}084{,}160$ parameters against the late fusion's $442{,}880$.
+
+\textbf{Control.} The improved fusion with the text encoder frozen. Against the simple fusion it
+changes the fusion operation alone; against the improved fusion, the fine-tuning alone.
+
+\textbf{Fusion stage and operation, summarised.} Late fusion by broadcast concatenation of a pooled
+vector, and intermediate fusion by cross-attention from visual positions to tokens. Neither is early
+fusion: the two inputs are never combined before their own encoders.
+
+\textbf{Per-modality losses and the overall loss.} Every model is trained with cross-entropy plus a
+soft Dice loss on the foreground, since the median target covers only $8.3\%$ of its frame and
+cross-entropy alone is dominated by background:
+
+\begin{equation}
+    \ell(z, y) = \mathrm{CE}(z, y) + 1 - \frac{2\sum_{ij} \pi_{ij} y_{ij} + 1}{\sum_{ij} \pi_{ij} + \sum_{ij} y_{ij} + 1},
+    \qquad \pi = \mathrm{softmax}(z)_1 .
+    \label{eq:loss}
+\end{equation}
+
+Section 29.2 asks for a loss per modality beside the overall one. Each fusion model therefore
+carries one read-out per stream, a $1 \times 1$ convolution on $V$ ($1{,}922$ parameters) and the
+text-only head on the pooled $H$ ($1{,}574{,}912$), and the overall objective is
+
+\begin{equation}
+    \mathcal{L} = \ell(z_\text{fused}, y) + 0.5 \big(\ell(z_\text{image}, y) + \ell(z_\text{text}, y)\big).
+    \label{eq:overall}
+\end{equation}
+
+The branch read-outs feed nothing into the fused prediction; they supervise each stream and expose
+what it can resolve alone. The metrics always score the fused prediction.
+
+\textbf{Missing-modality handling} does not apply: no pair in the dataset lacks a modality
+(Section~\ref{subsec:problem-and-data-3}).
+
+\textbf{Pretraining and fine-tuning.} Both encoders start from pretrained weights. The vision trunk
+is fine-tuned in every model. The text encoder is fine-tuned in the text-only and improved models and
+frozen, in evaluation mode so that its dropout is off, in the simple fusion and the control. A
+fine-tuned text encoder trains at $2 \times 10^{-5}$ in a parameter group of its own while everything
+else trains at $3 \times 10^{-4}$, for the reason Section~\ref{subsec:results-1} measures: at the
+shared rate the pretrained encoder collapses. Training is a single stage; nothing is unfrozen part
+way through.
+
+\textbf{Metrics.} For a pair with target $T$ and prediction $P$,
+
+\begin{equation}
+    \mathrm{IoU} = \frac{|P \cap T|}{|P \cup T|}, \qquad
+    \mathrm{Dice} = \frac{2|P \cap T|}{|P| + |T|}, \qquad
+    \mathrm{P@}\tau = \frac{1}{N}\sum_{n=1}^{N} \mathbf{1}[\mathrm{IoU}_n \geq \tau],
+    \label{eq:metrics}
+\end{equation}
+
+and mIoU and mean Dice average the per-pair values over the $N$ pairs of a split. mIoU is primary,
+as Section 29.3 suggests for segmentation; Dice and precision at $0.5$ are secondary. Per-pair
+averaging is deliberate: it counts how many expressions are resolved, whereas pooled IoU over all
+pixels, recorded only as a diagnostic, is dominated by the largest targets.
+
+\textbf{Implementation.} Written by the group: the late and cross-attention fusions with their
+position encoding, the text-only head, the fusion segmenter and its branch read-outs, the Dice and
+overall losses, the per-pair metrics, the dataset with its polygon rasterisation and side-word
+flip, the evaluation, the support-and-conflict and error analyses, and the figures. From libraries:
+DeepLabV3 and its weights from torchvision; DistilBERT and its tokenizer from Hugging Face
+\texttt{transformers}; multi-head attention, the layer primitives, cross-entropy, AdamW and the
+cosine schedule from PyTorch \cite{paszke2019pytorch}; polygon decoding from \texttt{pycocotools};
+plots from matplotlib. The training loop is the group's own, shared across all three assignments.
 
 \subsection{Training setup}
 \label{subsec:methodology-3}
 % Required: Optimizer; learning rate; batch size; epochs; scheduler; regularization; early stopping; checkpoint criterion; seed; hardware; mixed precision if used; training time; hyperparameter selection method.
 
+Every configuration is trained under the protocol of Table~\ref{tab:protocol}, fixed in
+\texttt{configs/base.yaml}; a model's own file sets only its model block, which a test enforces.
+
+\begin{table}[H]
+\centering
+\caption{Shared training protocol.}
+\label{tab:protocol}
+\begin{tabularx}{\textwidth}{lX}
+\toprule
+\textbf{Setting} & \textbf{Value} \\
+\midrule
+Input        & $320 \times 320$ image; expression tokenised by \texttt{distilbert-base-uncased} \\
+Subset rule  & one expression per object per epoch in training, $5{,}300$ batches; every expression in evaluation \\
+Augmentation & horizontal flip with probability $0.5$, rewriting side words; training only \\
+Optimizer    & AdamW, learning rate $3 \times 10^{-4}$, $2 \times 10^{-5}$ for a fine-tuned text encoder, weight decay $0.05$ \\
+Batch size   & 8 \\
+Epochs       & at most 10, cosine annealing over the 10 \\
+Loss         & Equation~\ref{eq:loss}; for fusion models Equation~\ref{eq:overall} with branch weight $0.5$ \\
+Regularisation & weight decay, the flip augmentation, and the dropout inside DistilBERT when it is fine-tuned \\
+Checkpoint   & the epoch with the highest validation mIoU \\
+Early stopping & after 5 epochs without improvement \\
+Seed         & 0 for every configuration \\
+Precision    & float32; no mixed precision \\
+Hardware     & Apple M4 Pro, 14 cores, 48~GB, MPS backend; PyTorch 2.14.0, torchvision 0.29.0, transformers 5.23.0 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Training took between $0.88$ hours for the text-only model and $3.02$ for the improved fusion,
+$10.5$ in all, run consecutively on one machine (Table~\ref{tab:results}).
+
+\textbf{Hyperparameter selection.} No search was run; every configuration uses the shared values.
+The one value set by measurement is the text encoder's learning rate, chosen between $3 \times 10^{-4}$
+and $2 \times 10^{-5}$ by 1{,}000 training steps of the text-only model scored on the first $1{,}200$
+validation pairs, before any main run. The budget of one seed and 10 epochs is a compute decision,
+recorded in the experiment plan before training.
 
 \subsection{Experimental design}
 \label{subsec:methodology-4}
 % Required: Per experiment: hypothesis; changed factor; fixed factors; metrics; conclusion criteria.
+
+Table~\ref{tab:experiments} gives every experiment as the plan fixed it. All share the split, the
+input, the loss, the optimizer, the epochs and the evaluation of Table~\ref{tab:protocol}; the
+metrics are mIoU, Dice and precision at $0.5$ on validation, testA and testB, sliced by
+same-category instance count. Model selection uses validation mIoU only; if two configurations were
+within one point, the cheaper would be preferred. A change that fails its criterion is reported as
+not supported, not as an improvement.
+
+\begin{table}[H]
+\centering
+\caption{The experiments, as fixed before the main runs.}
+\label{tab:experiments}
+\footnotesize
+\begin{tabularx}{\textwidth}{lXXX}
+\toprule
+\textbf{ID} & \textbf{Hypothesis} & \textbf{Changed factor} & \textbf{Conclusion criterion} \\
+\midrule
+E1 & The image segments objects but cannot pick the instance; the text places a prior but cannot draw a mask &
+     Remove one modality: image only, text only & Each trains and produces non-trivial masks; their gap to fusion estimates each modality's value \\
+E2 & Combining the modalities improves instance selection over either alone &
+     Both modalities, late concatenation & Validation mIoU at least 1 point above both baselines, same direction on testA and testB \\
+E3 & Attending over tokens resolves spatial words and distractors better than a pooled vector &
+     Cross-attention and a fine-tuned text encoder & At least 2 points above E2 on validation, no drop above 1 point on either test split \\
+E4 & Language is needed to select the instance, not a regulariser &
+     Text removed: image only against E3 & mIoU falls on validation, testA and testB; a larger fall with more same-category instances is further evidence \\
+E5 & Token-level interaction, not fine-tuning, makes the E3 gain &
+     Cross-attention in place of concatenation, text frozen in both & Control above E2 on validation, at least one test split in the same direction, no drop above 1 point \\
+E6 & The selected model does not only exploit the dominant person category &
+     None; evaluate the selected checkpoint on testA and testB & Above the relevant unimodal baseline on both test splits \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+E4 and E5 are the ablations Section 29.2 requires, one removing a modality and one changing the
+fusion. E4 reuses the image-only run; E5 adds the control run, without which E3's two changes could
+not be separated.
